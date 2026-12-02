@@ -1,0 +1,1883 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>店舗売上サマリー（軍曹用）</title>
+<style>
+  :root{
+    color-scheme:dark;
+    --bg:#04070c; --surface:#0e1826; --surface2:#182636; --ink:#ffffff; --muted:#c3d3e6;
+    --line:#33506f; --navy:#0c2138; --navy2:#173d63; --navy-ink:#ffffff; --navy-muted:#c3d6ec;
+    --accent:#3fe3b6; --accent-ink:#04241a; --warn:#ffb84d; --bad:#ff9d8f; --good:#3fe3ae;
+    --gs:#3fe3ae; --ps:#ffb84d; --vs:#8ab8ff; --solace:#b9cbdd; --rain:#8ac6ff;
+    --bar-bg:#22374e; --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html{font-size:18px}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,-apple-system,sans-serif;line-height:1.5;-webkit-font-smoothing:antialiased}
+  body.meeting{font-size:21px}
+  body.meeting .big-num{font-size:3.2rem}
+  body.meeting .store-sales{font-size:2.8rem}
+  body.meeting .dev-clock{font-size:4.2rem}
+  body.meeting .fv-num{font-size:2.5rem}
+  .wrap{max-width:1240px;margin:0 auto;padding:14px 16px 44px}
+  button{min-height:48px}
+  .top-meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .date-badge{display:inline-flex;align-items:center;gap:8px;background:var(--navy2);color:var(--navy-ink);font-weight:700;font-size:1rem;padding:9px 16px;border-radius:999px}
+  .date-badge .dot{width:10px;height:10px;border-radius:50%;background:#2dd4a8;flex:none}
+  .mode-btn{border:2px solid #ffffff;background:transparent;color:#ffffff;font-weight:800;font-size:1rem;padding:10px 18px;border-radius:999px;cursor:pointer;min-height:48px}
+  .mode-btn[aria-pressed="true"]{background:#ffffff;border-color:#ffffff;color:#0c2138}
+
+  /* ===== First view: device hero (clock+battery / weather / station) ===== */
+  .hero{display:grid;grid-template-columns:1.25fr 1fr 1.3fr;gap:12px;margin-bottom:12px}
+  @media(max-width:1020px){.hero{grid-template-columns:1fr 1fr}.hero .dev-card:last-child{grid-column:1/-1}}
+  @media(max-width:620px){.hero{grid-template-columns:1fr}.hero .dev-card:last-child{grid-column:auto}}
+  .dev-card{background:var(--surface);border:2px solid var(--line);border-radius:var(--radius);padding:16px 18px}
+  .clock-grid{display:grid;grid-template-columns:1.15fr 1fr;gap:18px}
+  @media(max-width:480px){.clock-grid{grid-template-columns:1fr}}
+  .batt-box{border-left:2px solid var(--line);padding-left:18px}
+  @media(max-width:480px){.batt-box{border-left:none;padding-left:0;border-top:2px solid var(--line);padding-top:12px}}
+  .dev-label{font-size:1rem;font-weight:800;color:var(--muted);letter-spacing:.06em;margin-bottom:4px}
+  .dev-big{font-size:2.1rem;font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums}
+  .dev-clock{font-size:3.3rem;font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+  .dev-sec{font-size:1.5rem;color:var(--muted);margin-left:2px;font-weight:700}
+  .dev-sub{font-size:1rem;color:var(--muted);margin-top:3px}
+  .batt-bar{height:12px;background:var(--bar-bg);border-radius:999px;overflow:hidden;margin-top:10px}
+  .batt-bar > i{display:block;height:100%;background:var(--good);border-radius:999px}
+  .dev-links{margin-top:8px;font-size:.95rem;color:var(--muted)}
+  .geo-note{color:var(--warn);font-weight:700;margin-top:10px}
+  .loc-status{font-size:.78rem;color:var(--muted);margin-top:8px;font-variant-numeric:tabular-nums;word-break:break-all;line-height:1.4}
+  .loc-status:empty{display:none}
+  .loc-refresh-btn{display:block;width:100%;margin-top:12px;padding:14px 16px;min-height:56px;background:var(--surface2);color:var(--ink);border:2px solid var(--line);border-radius:10px;font-family:inherit;font-size:1.05rem;font-weight:800;letter-spacing:.04em;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .loc-refresh-btn:active{background:var(--navy2)}
+  .loc-refresh-btn:disabled{opacity:.65;cursor:wait}
+  /* Weather icon layout */
+  .wx-row{display:flex;align-items:center;gap:16px}
+  .wx-icon{flex:none;width:84px;height:84px}
+  .wx-icon svg{width:100%;height:100%;display:block}
+  .wx-icon:empty{display:none}
+  .wx-sun{color:#ffc933}
+  .wx-night{color:#a9c6ff}
+  .wx-cloud{color:#d7e4f2}
+  .wx-rain{color:var(--rain)}
+  .wx-snow{color:#cfeaff}
+  .wx-thunder{color:#ffc933}
+  .wx-info{min-width:0}
+  .wx-temp{font-size:2.6rem;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+  .wx-temp.is-status{font-size:1.3rem;line-height:1.4}
+  .wx-detail{font-size:1rem;color:var(--muted);margin-top:2px}
+  .wx-precip{font-size:1.3rem;font-weight:800;margin-top:4px;color:var(--rain);font-variant-numeric:tabular-nums}
+  .wx-precip svg{width:20px;height:20px;vertical-align:-3px;margin-right:4px}
+  .wx-precip:empty{display:none}
+  .dev-count{margin-top:6px}
+  .tt-dir{margin-top:14px;background:var(--surface2);border:2px solid var(--line);border-radius:10px;padding:16px 18px 14px}
+  .tt-dir:first-child{margin-top:10px}
+  .tt-head{display:flex;flex-direction:column;gap:6px}
+  .tt-line{font-size:.95rem;font-weight:800;color:var(--accent);letter-spacing:.05em;line-height:1.4}
+  .tt-dest{font-size:1.45rem;font-weight:800;line-height:1.4;color:var(--ink)}
+  .tt-body{margin-top:10px}
+  .tt-next{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+  .tt-count-label{font-size:1.02rem;font-weight:800;color:var(--muted);white-space:nowrap}
+  .tt-count{font-size:2.15rem;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .tt-dep{font-size:1.3rem;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .tt-flag{display:none;font-size:.92rem;font-weight:800;letter-spacing:.04em;padding:3px 10px;white-space:nowrap}
+  .tt-flag:not([hidden]){display:inline-block}
+  .tt-after{font-size:1.02rem;font-weight:700;color:var(--muted);margin-top:7px;font-variant-numeric:tabular-nums;line-height:1.5}
+  .tt-after:empty{display:none}
+  .tt-ended{font-size:1.12rem;font-weight:800;line-height:1.55}
+  .tt-next[hidden],.tt-after[hidden],.tt-ended[hidden]{display:none}
+
+  /* ===== First view: compact sales summary ===== */
+  .fv-sales{background:var(--surface);border:2px solid var(--line);border-radius:var(--radius);padding:14px 18px 16px;margin-bottom:20px}
+  .fv-head{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline;justify-content:space-between;margin-bottom:10px}
+  .fv-title{font-size:1.15rem;font-weight:800}
+  .fv-total{font-size:1.05rem;color:var(--muted)}
+  .fv-total strong{color:#ffffff;font-size:1.25rem;font-variant-numeric:tabular-nums}
+  .fv-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  @media(max-width:760px){.fv-grid{grid-template-columns:1fr}}
+  .fv-store{background:var(--surface2);border-radius:10px;padding:12px 16px}
+  .fv-name{font-weight:800;font-size:1.15rem;display:flex;align-items:center;gap:9px}
+  .fv-status{font-size:1rem;font-weight:800;color:var(--warn);margin-top:3px}
+  .fv-num{font-size:2rem;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.15;margin-top:2px}
+  .fv-rate{font-size:1.02rem;color:var(--muted)}
+  .fv-rate strong{font-size:1.35rem;font-variant-numeric:tabular-nums}
+  .rate-gs{color:var(--gs)} .rate-ps{color:var(--ps)} .rate-vs{color:var(--vs)}
+
+  /* ===== Dashboard tab: this month's sales, large ===== */
+  .dash-total{background:linear-gradient(135deg,var(--navy),var(--navy2));border:2px solid var(--line);border-radius:var(--radius);padding:20px 22px;margin-bottom:12px}
+  .dash-total-label{font-size:1rem;font-weight:700;color:var(--navy-muted);letter-spacing:.04em}
+  .dash-total-num{font-size:3.4rem;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums;letter-spacing:-.02em;color:#fff}
+  body.meeting .dash-total-num{font-size:3.9rem}
+  .dash-total-sub{font-size:1.1rem;color:var(--navy-muted);margin-top:2px}
+  .dash-total-sub strong{color:#fff;font-size:1.35rem;font-variant-numeric:tabular-nums}
+  .dash-total .bar{margin-top:14px}
+  .dash-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  @media(max-width:1100px){.dash-grid{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:620px){.dash-grid{grid-template-columns:1fr}}
+  .dash-num.nodata{font-size:2.1rem;line-height:1.3}
+  .dash-store{background:var(--surface);border:2px solid var(--line);border-radius:var(--radius);padding:20px}
+  .dash-store .fv-name{font-size:1.3rem}
+  .dash-label{font-size:.95rem;font-weight:700;color:var(--muted);margin-top:14px}
+  .dash-num{font-size:2.9rem;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+  body.meeting .dash-num{font-size:3.3rem}
+  .bar.g-gs > i{background:var(--gs)} .bar.g-ps > i{background:var(--ps)} .bar.g-vs > i{background:var(--vs)}
+
+  h1{font-size:1.5rem;line-height:1.3;margin:4px 0 10px;letter-spacing:-.01em}
+  body.meeting h1{font-size:1.8rem}
+  .lead{color:var(--muted);margin:0 0 20px;font-size:1.02rem;max-width:60em}
+  .lead strong{color:var(--ink)}
+
+  /* ===== Detail tabs ===== */
+  .tab-nav{display:flex;flex-wrap:wrap;gap:8px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5;margin-bottom:6px}
+  .tab-btn{flex:1 1 auto;border:2px solid var(--line);background:var(--surface);color:var(--ink);font-weight:800;font-size:1.05rem;padding:12px 14px;border-radius:10px;cursor:pointer;min-height:54px}
+  .tab-btn.active{background:#ffffff;border-color:#ffffff;color:#081120}
+  .tab-panel{display:none}
+  .tab-panel.active{display:block}
+
+  /* Dark navy summary band */
+  .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin-bottom:22px;background:linear-gradient(135deg,var(--navy),var(--navy2));border:2px solid var(--line);border-radius:var(--radius);overflow:hidden}
+  @media(max-width:720px){.kpis{grid-template-columns:1fr}}
+  .kpi{padding:20px 22px;color:var(--navy-ink)}
+  .kpi + .kpi{border-left:1px solid rgba(255,255,255,.22)}
+  @media(max-width:720px){.kpi + .kpi{border-left:none;border-top:1px solid rgba(255,255,255,.22)}}
+  .kpi-label{font-size:.95rem;font-weight:700;color:var(--navy-muted);letter-spacing:.04em}
+  .big-num{font-size:2.5rem;font-weight:800;line-height:1.1;margin:6px 0 4px;font-variant-numeric:tabular-nums;letter-spacing:-.02em;color:#fff}
+  .kpi-sub{font-size:1rem;color:var(--navy-muted)}
+  .kpi-sub strong{color:#fff}
+
+  h2{font-size:1.45rem;margin:26px 0 6px;line-height:1.3}
+  h2 .en{font-size:.85rem;color:var(--muted);font-weight:600;margin-left:8px}
+  .section-note{color:var(--muted);font-size:1rem;margin:0 0 14px}
+
+  /* Store cards */
+  .stores{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  @media(max-width:900px){.stores{grid-template-columns:1fr}}
+  .store{background:var(--surface);border:2px solid var(--line);border-radius:var(--radius);padding:20px;display:flex;flex-direction:column;gap:0}
+  .store-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+  .store-badge{display:inline-block;font-size:.8rem;font-weight:800;color:#06121c;padding:3px 10px;border-radius:999px;letter-spacing:.05em}
+  .badge-gs{background:var(--gs)} .badge-ps{background:var(--ps)} .badge-vs{background:var(--vs)} .badge-solace{background:var(--solace)}
+  .fv-name .store-badge{margin-bottom:0}
+  .store .store-badge{margin-bottom:6px}
+  .exp h3 .store-badge{margin-bottom:0}
+  .solace .store-badge{margin-bottom:0}
+  .store-name{font-weight:800;font-size:1.25rem;line-height:1.3}
+  .store-area{font-size:.95rem;color:var(--muted)}
+  .pace{font-size:.9rem;font-weight:800;padding:5px 12px;border-radius:999px;white-space:nowrap}
+  .pace.good{background:color-mix(in srgb,var(--good) 22%,transparent);color:var(--good)}
+  .pace.warn{background:color-mix(in srgb,var(--warn) 22%,transparent);color:var(--warn)}
+  .pace.bad{background:color-mix(in srgb,var(--bad) 20%,transparent);color:var(--bad)}
+  .store-sales{font-size:2.3rem;font-weight:800;line-height:1.1;margin:14px 0 2px;font-variant-numeric:tabular-nums}
+  .store-sales small{font-size:1.05rem;font-weight:700;color:var(--muted)}
+  .target-line{font-size:1rem;color:var(--muted)}
+  .target-line strong{color:var(--ink)}
+  .bar{height:18px;background:var(--bar-bg);border-radius:999px;overflow:hidden;margin:12px 0 6px;position:relative}
+  .bar > i{display:block;height:100%;border-radius:999px;background:var(--good)}
+  .bar.warn > i{background:var(--warn)} .bar.bad > i{background:var(--bad)}
+  .bar-meta{display:flex;justify-content:space-between;font-size:.95rem;color:var(--muted);font-variant-numeric:tabular-nums;font-weight:600}
+  .rows{margin-top:14px;border-top:1px solid var(--line)}
+  .row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:1.02rem}
+  .row:last-child{border-bottom:none}
+  .row .k{color:var(--muted)} .row .v{font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+  .row .v.neg{color:var(--bad)} .row .v.pos{color:var(--good)}
+  .verdict{margin-top:12px;background:var(--surface2);border-radius:10px;padding:12px 14px;font-size:1rem}
+  .verdict strong{display:block;margin-bottom:2px}
+
+  /* SoLaCe strip */
+  .solace{margin-top:12px;background:var(--surface);border:2px dashed var(--solace);border-radius:var(--radius);padding:16px 20px;display:flex;flex-wrap:wrap;gap:8px 28px;align-items:baseline;justify-content:space-between}
+  .solace .s-name{font-weight:800;font-size:1.15rem}
+  .solace .s-num{font-size:1.8rem;font-weight:800;font-variant-numeric:tabular-nums}
+  .solace .s-note{font-size:.98rem;color:var(--muted);width:100%}
+  .ref-tag{display:inline-block;font-size:.8rem;font-weight:800;color:var(--solace);border:1.5px solid var(--solace);padding:2px 9px;border-radius:999px;margin-left:8px;vertical-align:2px}
+
+  /* Card sections + tables */
+  .card-section{background:var(--surface);border:2px solid var(--line);border-radius:var(--radius);padding:18px}
+  .table-wrap{background:var(--surface);border:2px solid var(--line);border-radius:var(--radius);overflow:hidden}
+  .card-section .table-wrap{border:none;border-radius:0}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+  th,td{padding:13px 16px;text-align:right;font-size:1.02rem}
+  th:first-child,td:first-child{text-align:left}
+  thead th{background:var(--surface2);font-size:.95rem;color:var(--muted);border-bottom:1px solid var(--line)}
+  tbody tr+tr td{border-top:1px solid var(--line)}
+  tfoot td{border-top:2px solid var(--ink);font-weight:800}
+  @media(max-width:640px){
+    thead{display:none}
+    table,tbody,tr,td{display:block;width:100%}
+    tbody tr{padding:12px 16px} tbody tr+tr{border-top:1px solid var(--line)} tbody tr td{border-top:none!important;padding:4px 0;display:flex;justify-content:space-between;gap:16px}
+    tbody td::before{content:attr(data-l);color:var(--muted);font-size:.95rem}
+    tbody td:first-child{font-weight:800;font-size:1.1rem;display:block}
+    tbody td:first-child::before{display:none}
+    tfoot tr{padding:12px 16px;border-top:2px solid var(--ink)} tfoot td{padding:4px 0;display:flex;justify-content:space-between} tfoot td::before{content:attr(data-l);color:var(--muted);font-weight:600}
+  }
+
+  /* Weekly comparison */
+  .week{margin-bottom:18px}
+  .week-head{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;justify-content:space-between;margin:0 2px 8px}
+  .week-title{font-weight:800;font-size:1.15rem}
+  .week-title .partial{font-size:.82rem;font-weight:800;color:var(--warn);background:color-mix(in srgb,var(--warn) 22%,transparent);padding:3px 9px;border-radius:999px;margin-left:8px;vertical-align:2px}
+  .week-total{font-weight:800;font-variant-numeric:tabular-nums;font-size:1.05rem}
+  .week-total .vs-note{font-size:.95rem;color:var(--muted);font-weight:600}
+  .week-table th,.week-table td{padding:11px 10px;font-size:.98rem}
+  .week-table td.wk-total{font-weight:800}
+  .zero-note{display:block;font-size:.78rem;color:var(--muted);font-weight:600}
+  .wow{font-weight:700;white-space:nowrap}
+  .wow.up{color:var(--good)} .wow.down{color:var(--bad)} .wow.flat{color:var(--muted);font-weight:600}
+  @media(max-width:640px){
+    .week-table tbody td:first-child{font-size:1.05rem}
+    .zero-note{display:inline;font-size:.85rem;margin-left:4px}
+  }
+
+  /* Weekly chart (SVG, no external libs) */
+  .chart-card{background:var(--surface);border:2px solid var(--line);border-radius:var(--radius);padding:18px 18px 8px;margin-bottom:10px}
+  .chart-head{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;justify-content:space-between;margin-bottom:6px}
+  .chart-title{font-size:1.25rem;font-weight:800}
+  .chart-sub{font-size:.95rem;color:var(--muted)}
+  .chart-legend{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:8px 0 4px;font-size:1rem;font-weight:700}
+  .chart-legend .lg{display:inline-flex;align-items:center;gap:8px}
+  .chart-legend .sw{width:22px;height:22px;border-radius:6px;flex:none}
+  .sw-gs{background:var(--gs)} .sw-ps{background:var(--ps)} .sw-vs{background:var(--vs)}
+  .sw-solace{background:repeating-linear-gradient(45deg,#b9cbdd 0 4px,#5b7189 4px 8px);border:1.5px solid var(--solace)}
+  .chart-legend .lg-note{font-size:.9rem;color:var(--muted);font-weight:600}
+  .chart-wrap{width:100%}
+  .chart-wrap svg{width:100%;height:auto;display:block}
+  .chart-wrap text{font-family:inherit}
+  .seg-gs{fill:var(--gs)} .seg-ps{fill:var(--ps)} .seg-vs{fill:var(--vs)}
+  .seg-label{fill:#06121c;font-weight:800;text-anchor:middle}
+  .seg-label-light{fill:#081a30;font-weight:800;text-anchor:middle}
+  .total-label{fill:#ffffff;font-weight:800;text-anchor:middle}
+  .solace-label{fill:var(--solace);font-weight:700;text-anchor:middle}
+  .axis-label{fill:var(--muted);font-weight:600;text-anchor:end}
+  .grid-line{stroke:var(--line);stroke-width:1;stroke-dasharray:5 5;opacity:.65}
+  .base-line{stroke:#ffffff;stroke-width:2}
+  .week-label{fill:#ffffff;font-weight:800;text-anchor:middle}
+  .week-date{fill:var(--muted);font-weight:600;text-anchor:middle}
+  .wow-label{text-anchor:middle;font-weight:800}
+  .wow-label.up{fill:var(--good)} .wow-label.down{fill:var(--bad)} .wow-label.flat{fill:var(--muted)} .wow-label.ref{fill:var(--warn)}
+  .partial-outline{fill:none;stroke:var(--warn);stroke-width:2.5;stroke-dasharray:7 5}
+  .chart-summary{margin-top:4px}
+  .chart-summary th,.chart-summary td{padding:9px 10px;font-size:.95rem}
+  .chart-summary td.cs-total{font-weight:800}
+  .detail-head{font-size:1.05rem;font-weight:800;color:var(--muted);margin:20px 2px 10px}
+  @media(max-width:640px){
+    .chart-card{padding:14px 10px 4px}
+    .chart-summary th,.chart-summary td{padding:7px 6px;font-size:.88rem}
+  }
+
+  /* Monthly 2026 table */
+  .monthly-table th,.monthly-table td{padding:11px 14px;font-size:1rem}
+  .monthly-table td.m-total{font-weight:800}
+  .monthly-table tr.partial td{background:color-mix(in srgb,var(--warn) 10%,transparent)}
+  .partial-tag{font-size:.8rem;font-weight:800;color:var(--warn);background:color-mix(in srgb,var(--warn) 22%,transparent);padding:2px 8px;border-radius:999px;margin-left:6px;white-space:nowrap;vertical-align:2px}
+  @media(max-width:640px){
+    .monthly-table tbody td:first-child{font-size:1.05rem}
+  }
+
+  /* Expense list */
+  .exp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  @media(max-width:900px){.exp-grid{grid-template-columns:1fr}}
+  .exp{background:var(--surface);border:2px solid var(--line);border-radius:var(--radius);padding:18px 20px}
+  .exp h3{margin:0 0 4px;font-size:1.12rem}
+  .exp .total{font-size:1.9rem;font-weight:800;font-variant-numeric:tabular-nums}
+  .exp dl{margin:12px 0 0}
+  .exp .erow{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line);font-size:1rem}
+  .exp .erow dt{color:var(--muted)} .exp .erow dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums}
+  .foot-note{font-size:.95rem;color:var(--muted);margin-top:10px}
+
+  /* Next event (first view, compact) */
+  .next-event{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;width:100%;text-align:left;background:var(--navy2);border:2px solid var(--accent);border-radius:var(--radius);padding:14px 18px;margin-bottom:12px;color:var(--ink);cursor:pointer;font-family:inherit}
+  .next-event-label{font-size:1rem;font-weight:800;color:var(--accent);letter-spacing:.06em;white-space:nowrap}
+  .next-event-main{font-size:1.55rem;font-weight:800;line-height:1.25;font-variant-numeric:tabular-nums}
+  .next-event-note{font-size:.85rem;color:var(--navy-muted);margin-left:auto}
+
+  /* Schedule tab */
+  .sched-day{background:var(--surface);border:2px solid var(--line);border-radius:var(--radius);padding:18px 20px;margin-bottom:12px}
+  .sched-date{font-size:1.35rem;font-weight:800;line-height:1.3;margin-bottom:14px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+  .sched-today{display:inline-block;background:var(--accent);color:var(--accent-ink);font-size:.9rem;font-weight:800;padding:3px 12px;border-radius:999px}
+  .sched-event{display:grid;grid-template-columns:210px 1fr;gap:6px 20px;align-items:start;padding:14px 0;border-top:1px solid var(--line)}
+  .sched-event:first-of-type{border-top:none;padding-top:0}
+  @media(max-width:620px){.sched-event{grid-template-columns:1fr}}
+  .sched-time{font-size:1.6rem;font-weight:800;line-height:1.25;font-variant-numeric:tabular-nums;color:var(--accent)}
+  .sched-title{font-size:1.6rem;font-weight:800;line-height:1.3}
+  .sched-loc{font-size:1.1rem;color:var(--muted);margin-top:4px;font-weight:700}
+  .sched-none{font-size:1.3rem;font-weight:700;color:var(--muted);padding:6px 0 2px}
+  .sched-note{font-size:.88rem;color:var(--muted);margin-top:4px}
+
+  /* Horoscope card (dashboard, fun accent) */
+  .horo-card{margin-top:12px;background:linear-gradient(135deg,#1a1430,#241a12);border:2px solid #ffd94d;border-radius:var(--radius);padding:16px 20px 14px}
+  .horo-head{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;justify-content:space-between}
+  .horo-title{font-size:1.25rem;font-weight:800;display:flex;align-items:center;gap:10px}
+  .horo-sign{font-size:1.7rem;line-height:1;color:#ffd94d}
+  .horo-date{font-size:.95rem;color:var(--muted);font-weight:700}
+  .horo-rank{display:inline-block;background:#ffd94d;color:#241a00;font-weight:800;font-size:1rem;padding:4px 14px;border-radius:999px;white-space:nowrap}
+  .horo-stars{font-size:1.5rem;letter-spacing:.12em;color:#ffd94d;margin-top:8px;font-variant-numeric:tabular-nums}
+  .horo-stars .horo-stars-label{font-size:1rem;color:var(--ink);letter-spacing:0;font-weight:800;margin-right:8px}
+  .horo-comment{font-size:1.05rem;line-height:1.65;margin:6px 0 0;max-width:62em}
+  .horo-lucky{display:flex;flex-wrap:wrap;gap:8px 28px;margin-top:12px;font-size:1.02rem}
+  .horo-lucky .lk{color:var(--muted);font-weight:700;margin-right:6px}
+  .horo-lucky .lv{font-weight:800}
+  .horo-swatch{display:inline-block;width:18px;height:18px;border-radius:50%;background:#f5e942;border:2px solid #ffffff;vertical-align:-3px;margin-right:6px}
+  .horo-source{font-size:.85rem;color:var(--muted);margin-top:10px}
+  .horo-source a{color:#ffd94d}
+
+  footer{margin-top:34px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:.92rem}
+  a{color:var(--accent);font-weight:700}
+</style>
+<style>
+  /* ===== Retro game theme (8bit RPG window style) — visual overrides only ===== */
+  :root{
+    --bg:#050510; --surface:#12122b; --surface2:#1e1e42; --line:#3d4470;
+    --navy:#0d0d33; --navy2:#1a1a5e;
+    --accent:#ffd94d; --accent-ink:#1a1400;
+    --warn:#ffc93c; --bad:#ff5a4d; --good:#2ee66b;
+    --gs:#2ee66b; --ps:#ff9f1c; --vs:#4da3ff; --solace:#c8ccd4; --rain:#4dc3ff;
+    --bar-bg:#0a0a20; --radius:0px;
+    --frame:#eef1ff; --frame-in:#565da0;
+  }
+  body{background-image:radial-gradient(rgba(140,150,255,.055) 1px,transparent 1.4px);background-size:5px 5px}
+
+  /* Numbers in monospace for a dot-matrix feel (Japanese glyphs fall back to the sans stack) */
+  .dev-clock,.dev-sec,.dev-big,.wx-temp,.wx-precip,.tt-count,.tt-dep,.tt-after,.fv-num,.fv-total strong,.fv-rate strong,
+  .dash-total-num,.dash-total-sub strong,.dash-num,.big-num,.store-sales,.bar-meta,.row .v,
+  .exp .total,.exp .erow dd,table,.sched-time,.solace .s-num,.next-event-main,.week-total,.horo-stars{
+    font-family:"Courier New",ui-monospace,Menlo,Consolas,monospace;
+  }
+
+  /* RPG window frames: thick light border + inner double frame, square corners */
+  .dev-card,.fv-sales,.dash-store,.store,.exp,.sched-day,.chart-card,.card-section{
+    border:3px solid var(--frame);
+    box-shadow:inset 0 0 0 3px var(--surface),inset 0 0 0 5px var(--frame-in);
+  }
+  .dash-total{background:#141448;border:3px solid var(--frame);box-shadow:inset 0 0 0 3px #141448,inset 0 0 0 5px var(--frame-in)}
+  .kpis{background:#101038;border:3px solid var(--frame)}
+  .table-wrap{border:3px solid var(--frame)}
+  .card-section .table-wrap{border:none}
+  .next-event{border:3px solid var(--accent);box-shadow:inset 0 0 0 3px var(--navy2),inset 0 0 0 5px var(--frame-in)}
+  .horo-card{background:#1c1233;border:3px solid #ffd94d;box-shadow:inset 0 0 0 3px #1c1233,inset 0 0 0 5px #a8842c}
+  .solace{border:3px solid var(--solace);box-shadow:inset 0 0 0 3px var(--surface),inset 0 0 0 5px var(--frame-in)}
+  .fv-store{border:2px solid var(--line)}
+  .verdict{border:2px solid var(--line)}
+
+  /* HP / EXP style gauges: framed, segmented fill with a top highlight */
+  .bar{border:2px solid var(--frame);border-radius:0;background:var(--bar-bg)}
+  .bar > i{border-radius:0;background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.45) 0 2px,transparent 2px 12px),linear-gradient(180deg,rgba(255,255,255,.38) 0 45%,rgba(255,255,255,0) 55%)}
+  .batt-bar{border:2px solid var(--frame);border-radius:0;background:var(--bar-bg);height:14px}
+  .batt-bar > i{border-radius:0;background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.45) 0 2px,transparent 2px 12px),linear-gradient(180deg,rgba(255,255,255,.38) 0 45%,rgba(255,255,255,0) 55%)}
+
+  /* Menu-style tabs and buttons */
+  .tab-btn{border:3px solid #7983c4;border-radius:0}
+  .tab-btn.active{background:var(--accent);border-color:var(--accent);color:#171200}
+  .tab-btn.active::before{content:"▶ "}
+  .mode-btn{border-radius:0}
+  .mode-btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#171200}
+  .date-badge{border-radius:0;border:2px solid #7983c4}
+  .date-badge .dot{border-radius:0;background:var(--good)}
+
+  /* Pixel-corner chips (stepped corners on solid badges) */
+  .store-badge,.pace,.sched-today,.horo-rank,.partial-tag,.week-title .partial{
+    border-radius:0;
+    clip-path:polygon(5px 0,calc(100% - 5px) 0,100% 5px,100% calc(100% - 5px),calc(100% - 5px) 100%,5px 100%,0 calc(100% - 5px),0 5px);
+  }
+  .ref-tag{border-radius:0}
+  .chart-legend .sw{border-radius:0}
+  .horo-swatch{border-radius:0}
+
+  /* Heading accents: ▶ marker + blinking block cursor on the title */
+  h1::before{content:"▶ ";color:var(--accent)}
+  h1::after{content:"";display:inline-block;width:.5em;height:.85em;background:var(--accent);margin-left:12px;vertical-align:-.06em;animation:retro-blink 1.1s steps(1) infinite}
+  h2::before{content:"▶";color:var(--accent);font-size:.78em;margin-right:9px;vertical-align:.12em}
+  @keyframes retro-blink{0%,55%{opacity:1}56%,100%{opacity:0}}
+  @media (prefers-reduced-motion: reduce){h1::after{animation:none}}
+
+  /* Weather icon accent tuned to the 8bit palette */
+  .wx-sun{color:#ffd94d}
+  .wx-thunder{color:#ffd94d}
+
+  /* Location refresh button: RPG menu style, large tap target for AURA */
+  .loc-refresh-btn{border:3px solid var(--accent);border-radius:0;background:var(--navy2);color:#ffffff;box-shadow:inset 0 0 0 3px var(--navy2),inset 0 0 0 5px var(--frame-in);min-height:60px;font-size:1.1rem}
+  .loc-refresh-btn::before{content:"▶ ";color:var(--accent)}
+  .loc-refresh-btn:active{background:#23237a}
+  .loc-refresh-btn:disabled{border-color:#7983c4;color:var(--muted);box-shadow:inset 0 0 0 3px var(--navy2),inset 0 0 0 5px var(--frame-in)}
+  .loc-refresh-btn:disabled::before{color:var(--muted)}
+
+  /* Target pace lines (dashboard) */
+  .pace-line{margin-top:12px;background:var(--surface2);border:2px solid var(--line);padding:10px 14px;font-size:1.05rem;line-height:1.5}
+  .pace-line .pl-k{color:var(--muted);font-weight:700}
+  .pace-line .pl-v{font-weight:800;font-variant-numeric:tabular-nums;font-family:"Courier New",ui-monospace,Menlo,Consolas,monospace;font-size:1.2rem}
+  .dash-total .pace-line{background:rgba(255,255,255,.07);border-color:var(--frame-in)}
+  .dash-total .pace-line .pl-k{color:var(--navy-muted)}
+
+  /* Today's schedule (first view, directly under the clock) */
+  .today-schedule{margin-top:14px;padding-top:12px;border-top:2px solid var(--line)}
+  .today-schedule-label{font-size:1rem;font-weight:800;color:var(--accent);letter-spacing:.04em;margin-bottom:6px}
+  .today-schedule-list{list-style:none;margin:0;padding:0}
+  .today-schedule-list li{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:7px 0;border-top:1px solid var(--line)}
+  .today-schedule-list li:first-child{border-top:none;padding-top:2px}
+  .today-schedule-time{font-weight:800;font-variant-numeric:tabular-nums;color:var(--accent);font-family:"Courier New",ui-monospace,Menlo,Consolas,monospace;font-size:1.15rem;line-height:1.3;white-space:nowrap}
+  .today-schedule-title{font-weight:800;font-size:1.15rem;line-height:1.3}
+  .today-schedule-loc{font-size:.95rem;color:var(--muted);font-weight:700;width:100%}
+  .today-schedule-none{font-size:1.05rem;font-weight:700;color:var(--muted);padding:2px 0}
+
+  /* Today's stores (dashboard) */
+  .today-stores{margin-top:12px;background:var(--surface);border:3px solid var(--frame);box-shadow:inset 0 0 0 3px var(--surface),inset 0 0 0 5px var(--frame-in);padding:16px 20px 10px}
+  .ts-title{font-size:1.25rem;font-weight:800;margin:0 0 6px}
+  .ts-title::before{content:"▶";color:var(--accent);font-size:.78em;margin-right:9px;vertical-align:.12em}
+  .ts-list{list-style:none;margin:0;padding:0}
+  .ts-list li{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;justify-content:space-between;padding:9px 0;border-top:1px solid var(--line);font-size:1.08rem}
+  .ts-name{font-weight:800;display:inline-flex;align-items:center;gap:9px}
+  .ts-state{font-weight:700;font-variant-numeric:tabular-nums}
+  .ts-state.closed{color:var(--bad)}
+
+  /* Health summary (dashboard) */
+  .health-card{margin-top:12px;background:var(--surface);border:3px solid var(--frame);box-shadow:inset 0 0 0 3px var(--surface),inset 0 0 0 5px var(--frame-in);padding:16px 20px 14px}
+  .health-title{font-size:1.25rem;font-weight:800}
+  .health-title::before{content:"▶";color:var(--accent);font-size:.78em;margin-right:9px;vertical-align:.12em}
+  .health-day{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+  .health-date{font-size:1.05rem;font-weight:800;color:var(--accent)}
+  .health-grid{display:flex;flex-wrap:wrap;gap:12px 28px;margin-top:8px}
+  .health-item{display:flex;flex-direction:column}
+  .health-item .hk{font-size:.9rem;color:var(--muted);font-weight:700}
+  .health-item .hv{font-size:1.7rem;font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums;font-family:"Courier New",ui-monospace,Menlo,Consolas,monospace}
+  .health-item .hn{font-size:.85rem;color:var(--muted)}
+  .health-note{font-size:.85rem;color:var(--muted);margin-top:12px}
+
+  /* Hourly weather strip + sunset / moon age */
+  .wx-hourly{display:flex;gap:6px;margin-top:12px;border-top:2px solid var(--line);padding-top:10px}
+  .wx-hourly:empty{display:none}
+  .wx-h{flex:1 1 0;min-width:0;text-align:center}
+  .wx-h-time{font-size:.85rem;font-weight:800;color:var(--muted)}
+  .wx-h-icon{width:30px;height:30px;margin:2px auto}
+  .wx-h-icon svg{width:100%;height:100%;display:block}
+  .wx-h-temp{font-size:1rem;font-weight:800;font-variant-numeric:tabular-nums}
+  .wx-h-pop{font-size:.82rem;font-weight:700;color:var(--rain);font-variant-numeric:tabular-nums}
+  .wx-astro{margin-top:10px;font-size:.88rem;color:var(--muted);font-weight:700;text-align:right}
+  .wx-astro span + span{margin-left:14px}
+
+  /* Info strip: subway status + latest earthquake */
+  .info-strip{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+  @media(max-width:620px){.info-strip{grid-template-columns:1fr}}
+  .info-main{font-size:1.35rem;font-weight:800;line-height:1.35}
+  .info-main.ok{color:var(--good)}
+  .info-main.alert{color:var(--bad)}
+  .info-sub{font-size:.9rem;color:var(--muted);margin-top:4px}
+
+  /* Station countdown: big station name, one framed block per direction,
+     remaining time as the largest element, urgency shown by border + color */
+  .station-card{padding:20px 20px 18px}
+  .station-card .dev-label{font-size:1.05rem;color:var(--accent)}
+  .station-card .dev-big{font-size:2.65rem;line-height:1.15;letter-spacing:.01em}
+  .station-card .dev-sub{font-size:1.02rem;line-height:1.65;color:#d7e3f2;margin-top:7px}
+  .station-card .dev-count{font-size:1.02rem;line-height:1.7}
+  .station-card .dev-links{margin-top:14px;padding-top:10px;border-top:2px solid var(--line);font-size:.85rem;line-height:1.6;color:var(--muted)}
+  .station-card .geo-note{line-height:1.6}
+  .tt-dir{border-radius:0;border:2px solid var(--frame-in);background:#191938}
+  .tt-line{align-self:flex-start;border:2px solid var(--accent);color:var(--accent);background:rgba(0,0,0,.3);padding:2px 10px;font-size:.92rem}
+  .tt-dest{font-size:1.5rem}
+  .tt-count{color:#ffffff}
+  .tt-dep{color:#ffffff}
+  .tt-dir.is-soon{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,#191938)}
+  .tt-dir.is-soon .tt-count{color:var(--accent)}
+  .tt-dir.is-soon .tt-dep{color:var(--accent)}
+  .tt-dir.is-imminent{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 13%,#191938)}
+  .tt-dir.is-imminent .tt-count{color:var(--bad)}
+  .tt-dir.is-imminent .tt-dep{color:var(--bad)}
+  .tt-flag{clip-path:polygon(5px 0,calc(100% - 5px) 0,100% 5px,100% calc(100% - 5px),calc(100% - 5px) 100%,5px 100%,0 calc(100% - 5px),0 5px)}
+  .tt-flag.is-soon{border:2px solid var(--accent);color:var(--accent)}
+  .tt-flag.is-imminent{background:var(--bad);color:#ffffff;animation:tt-flag-pulse 1.1s steps(1) infinite}
+  @keyframes tt-flag-pulse{0%,55%{opacity:1}56%,100%{opacity:.45}}
+  @media (prefers-reduced-motion: reduce){.tt-flag.is-imminent{animation:none}}
+  body.meeting .station-card .dev-big{font-size:3rem}
+  body.meeting .tt-dest{font-size:1.65rem}
+  body.meeting .tt-count{font-size:2.5rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="top-meta">
+    <span class="date-badge"><span class="dot"></span>2026年12月2日（水）時点 ・ 12月は12/2時点の途中経過／11月は確定</span>
+    <button class="mode-btn" id="modeBtn" aria-pressed="false">会議モード：大文字にする</button>
+  </div>
+
+  <section class="hero" aria-label="端末情報と現在地">
+    <div class="dev-card">
+      <div class="clock-grid">
+        <div class="clock-box">
+          <div class="dev-label">現在時刻</div>
+          <div class="dev-clock"><span id="clockTime">--:--</span><span class="dev-sec" id="clockSec"></span></div>
+          <div class="dev-sub" id="clockDate">読み込み中…</div>
+        </div>
+        <div class="batt-box">
+          <div class="dev-label">バッテリー</div>
+          <div class="dev-big" id="batteryLevel">取得中…</div>
+          <div class="dev-sub" id="batteryState">&nbsp;</div>
+          <div class="dev-sub" id="batteryPace">消費ペース計測中</div>
+          <div class="batt-bar"><i id="batteryBar" style="width:0%"></i></div>
+        </div>
+      </div>
+      <div class="today-schedule" aria-label="今日の予定">
+        <div class="today-schedule-label">今日の予定</div>
+        <ul class="today-schedule-list">
+          <li><span class="today-schedule-time">18:00〜23:00</span><span class="today-schedule-title">トミタ出勤</span><span class="today-schedule-loc">スナックトミタ栄</span></li>
+        </ul>
+      </div>
+    </div>
+    <div class="dev-card">
+      <div class="dev-label">現在地の天気</div>
+      <div class="wx-row">
+        <span class="wx-icon" id="weatherIcon" role="img" aria-label="天気"></span>
+        <div class="wx-info">
+          <div class="wx-temp is-status" id="weatherMain">位置情報を取得中…</div>
+          <div class="wx-detail" id="weatherSub">許可を求められたら「許可」してください</div>
+          <div class="wx-precip" id="weatherPrecip"></div>
+        </div>
+      </div>
+      <div class="wx-hourly" id="weatherHourly"></div>
+      <div class="wx-astro"><span id="astroSunset"></span><span id="astroMoon"></span></div>
+      <div class="dev-sub geo-note" id="weatherGeoNote" hidden></div>
+      <div class="loc-status" id="locStatus" aria-live="polite"></div>
+      <button type="button" class="loc-refresh-btn" id="locRefreshBtn">位置情報を更新</button>
+    </div>
+    <div class="dev-card station-card">
+      <div class="dev-label">最寄り駅 ・ 次発カウントダウン</div>
+      <div class="dev-big" id="stationMain">位置情報を取得中…</div>
+      <div class="dev-sub" id="stationSub">&nbsp;</div>
+      <div class="dev-count" id="stationCount"></div>
+      <div class="dev-links" id="stationLinks"></div>
+      <div class="dev-sub geo-note" id="stationGeoNote" hidden></div>
+    </div>
+  </section>
+
+  <section class="info-strip" aria-label="運行情報と地震情報">
+    <div class="dev-card">
+      <div class="dev-label">運行情報</div>
+      <div class="info-main ok">名古屋市営地下鉄：平常運転</div>
+      <div class="info-sub">名古屋市交通局：平常運転（公式サイト運行情報欄に遅延・運休の表示なし）。12月3日 7:33時点・<a href="https://www.kotsu.city.nagoya.jp/rp/emergency/" target="_blank" rel="noopener">名古屋市交通局 公式運行情報</a>で確認</div>
+    </div>
+    <div class="dev-card">
+      <div class="dev-label">地震情報（直近1件）</div>
+      <div class="info-main" id="quakeMain">取得中…</div>
+      <div class="info-sub" id="quakeSub">P2P地震情報APIからページ表示時に取得しています</div>
+    </div>
+  </section>
+
+  <button type="button" class="next-event" id="nextEventBar" aria-label="次の予定。タップで予定タブを開く">
+    <span class="next-event-label">次の予定</span>
+    <span class="next-event-main">今日 18:00 トミタ出勤（スナックトミタ栄）</span>
+    <span class="next-event-note">2026年12月3日 7:32時点の予定</span>
+  </button>
+
+  <h1>店舗売上サマリー（軍曹用）</h1>
+
+  <nav class="tab-nav" aria-label="詳細の切り替え">
+    <button type="button" class="tab-btn active" data-tab="panel-dashboard" aria-selected="true">ダッシュボード</button>
+    <button type="button" class="tab-btn" data-tab="panel-stores" aria-selected="false">店舗詳細</button>
+    <button type="button" class="tab-btn" data-tab="panel-overview" aria-selected="false">先月比較</button>
+    <button type="button" class="tab-btn" data-tab="panel-weekly" aria-selected="false">週間比較</button>
+    <button type="button" class="tab-btn" data-tab="panel-exp" aria-selected="false">経費</button>
+    <button type="button" class="tab-btn" data-tab="panel-monthly" aria-selected="false">月別売上</button>
+    <button type="button" class="tab-btn" data-tab="panel-schedule" aria-selected="false">予定</button>
+  </nav>
+
+  <div class="tab-panel active" id="panel-dashboard">
+  <h2>今月（12月）の売上 <span class="en">DASHBOARD</span></h2>
+  <p class="section-note">2026年12月2日時点の実績です（経過2日）。経費内訳・収支・着地見込み・先月確定値などの詳しい情報は「店舗詳細」タブにあります。</p>
+
+  <section class="dash-total" aria-label="3店舗合計">
+    <div class="dash-total-label">3店舗合計 ・ 今月累計（2026年12月2日時点）</div>
+    <div class="dash-total-num">¥119,500</div>
+    <div class="dash-total-sub">目標 <strong>¥4,100,000</strong> ／ 達成率 <strong>2.9%</strong> ／ 客数 <strong>25名</strong> ・ 客単価 <strong>¥4,780</strong></div>
+    <div class="bar"><i style="width:2.9%"></i></div>
+    <div class="bar-meta"><span>進捗 2.9%</span><span>目標まで あと ¥3,980,500</span></div>
+    <div class="pace-line"><span class="pl-k">必要ペース（12月2日基準・3店舗分）</span> <span class="pl-v">¥156,135/日</span></div>
+  </section>
+
+  <section class="dash-grid" aria-label="店舗別の今月売上">
+    <article class="dash-store">
+      <div class="fv-name"><span class="store-badge badge-gs">GS</span>GS ゲームサルーン</div>
+      <div class="dash-label">今月累計（12/2時点）</div>
+      <div class="dash-num">¥57,500</div>
+      <div class="target-line">目標 <strong>¥2,200,000</strong> ・ 達成率 <strong class="rate-gs">2.6%</strong></div>
+      <div class="bar g-gs"><i style="width:2.6%"></i></div>
+      <div class="bar-meta"><span>進捗 2.6%</span><span>目標まで あと ¥2,142,500</span></div>
+      <div class="pace-line"><span class="pl-k">必要ペース（12月2日基準）</span> <span class="pl-v">¥73,879/日</span> <span class="pl-k">・ 残り29営業日</span></div>
+      <div class="rows">
+        <div class="row"><span class="k">前日売上（12/2）</span><span class="v">¥14,400</span></div>
+        <div class="row"><span class="k">客数</span><span class="v">9名</span></div>
+        <div class="row"><span class="k">客単価</span><span class="v">¥6,388</span></div>
+      </div>
+    </article>
+
+    <article class="dash-store">
+      <div class="fv-name"><span class="store-badge badge-ps">PS</span>PS ポケットサルーン</div>
+      <div class="dash-label">今月累計（12/2時点）</div>
+      <div class="dash-num">¥47,000</div>
+      <div class="target-line">目標 <strong>¥1,000,000</strong> ・ 達成率 <strong class="rate-ps">4.7%</strong></div>
+      <div class="bar g-ps"><i style="width:4.7%"></i></div>
+      <div class="bar-meta"><span>進捗 4.7%</span><span>目標まで あと ¥953,000</span></div>
+      <div class="pace-line"><span class="pl-k">必要ペース（12月2日基準）</span> <span class="pl-v">¥45,381/日</span> <span class="pl-k">・ 残り21営業日</span></div>
+      <div class="rows">
+        <div class="row"><span class="k">前日売上（12/2）</span><span class="v">¥26,500</span></div>
+        <div class="row"><span class="k">客数</span><span class="v">12名</span></div>
+        <div class="row"><span class="k">客単価</span><span class="v">¥3,916</span></div>
+      </div>
+    </article>
+
+    <article class="dash-store">
+      <div class="fv-name"><span class="store-badge badge-vs">VS</span>VS VSサルーン</div>
+      <div class="dash-label">今月累計（12/2時点）</div>
+      <div class="dash-num">¥15,000</div>
+      <div class="target-line">目標 <strong>¥900,000</strong> ・ 達成率 <strong class="rate-vs">1.7%</strong></div>
+      <div class="bar g-vs"><i style="width:1.7%"></i></div>
+      <div class="bar-meta"><span>進捗 1.7%</span><span>目標まで あと ¥885,000</span></div>
+      <div class="pace-line"><span class="pl-k">必要ペース（12月2日基準）</span> <span class="pl-v">¥36,875/日</span> <span class="pl-k">・ 残り24営業日</span></div>
+      <div class="rows">
+        <div class="row"><span class="k">前日売上（12/2）</span><span class="v">¥10,500</span></div>
+        <div class="row"><span class="k">客数</span><span class="v">4名</span></div>
+        <div class="row"><span class="k">客単価</span><span class="v">¥3,750</span></div>
+      </div>
+    </article>
+
+    <article class="dash-store">
+      <div class="fv-name"><span class="store-badge badge-solace">SoLaCe</span>SoLaCe ソラス<span class="ref-tag">参考値扱い</span></div>
+      <div class="dash-label">今月累計（12月）</div>
+      <div class="dash-num nodata">データなし</div>
+      <div class="target-line">12月分のデータはまだありません（売上 ¥0 ではありません）</div>
+      <div class="target-line">目標 <strong>¥1,100,000</strong></div>
+      <div class="rows">
+        <div class="row"><span class="k">先月（11月）売上・参考値</span><span class="v">¥476,500</span></div>
+        <div class="row"><span class="k">11月 参考値の扱い</span><span class="v">11月確定・21営業日（Airレジ日別）</span></div>
+      </div>
+      <div class="target-line" style="margin-top:12px">SoLaCeは参考値扱いのため、3店舗合計・達成率の計算には含めていません。</div>
+    </article>
+  </section>
+
+  <section class="today-stores" aria-label="今日の店舗">
+    <h3 class="ts-title">今日の店舗（12/3）</h3>
+    <ul class="ts-list">
+      <li><span class="ts-name"><span class="store-badge badge-gs">GS</span>GS ゲームサルーン</span><span class="ts-state">通常営業（18:30〜翌5:00）</span></li>
+      <li><span class="ts-name"><span class="store-badge badge-ps">PS</span>PS ポケットサルーン</span><span class="ts-state">通常営業（21:00〜翌5:00）</span></li>
+      <li><span class="ts-name"><span class="store-badge badge-vs">VS</span>VS VSサルーン</span><span class="ts-state">通常営業（21:00〜翌5:00）</span></li>
+      <li><span class="ts-name"><span class="store-badge badge-solace">SoLaCe</span>SoLaCe ソラス</span><span class="ts-state closed">定休日（火・木定休）</span></li>
+    </ul>
+  </section>
+
+  <section class="health-card" aria-label="健康サマリー">
+    <span class="health-title">健康サマリー</span>
+    <div class="health-day">
+      <div class="health-date">2026年12月2日（水）・確定分</div>
+      <div class="health-grid">
+        <div class="health-item"><span class="hk">睡眠</span><span class="hv">3.3時間</span><span class="hn">就寝時間のみ</span></div>
+        <div class="health-item"><span class="hk">SpO2最低</span><span class="hv">97%</span></div>
+        <div class="health-item"><span class="hk">歩数</span><span class="hv">13,548歩</span></div>
+        <div class="health-item"><span class="hk">安静時心拍</span><span class="hv">63</span></div>
+        <div class="health-item"><span class="hk">HRV</span><span class="hv">40.7ms</span></div>
+      </div>
+    </div>
+    <div class="health-note">健康データはApple Health連携で12月3日朝に取得した、12月2日の確定分です。</div>
+  </section>
+
+  <section class="horo-card" aria-label="今日の星占い 蟹座">
+    <div class="horo-head">
+      <span class="horo-title"><span class="horo-sign" aria-hidden="true">♋</span>今日の星占い ・ 蟹座</span>
+      <span class="horo-rank">12星座中 4位</span>
+    </div>
+    <div class="horo-date">1977年6月24日生まれ ・ 2026年12月3日（木）</div>
+    <p class="horo-comment">止まっていたことが動き出す日。家の片づけや模様替えなど、手をつけられずにいたことも今日なら自然と前に進みます。家族との話し合いも穏やかにまとまりそう。我慢しすぎず本音も伝えてみて。</p>
+    <div class="horo-source">出典：マイナビニュース「12星座占いランキング」（占い師：草彅健太）2026年12月3日分</div>
+  </section>
+
+  </div>
+
+  <div class="tab-panel" id="panel-overview">
+  <p class="lead">12月は<strong>12月2日時点の途中経過</strong>です（経過2日）。11月は<strong>確定値</strong>です。SoLaCeの12月分はダッシュボードにまだ無いため<strong>未取得</strong>としています（売上0円ではありません）。SoLaCeの11月分は <strong>¥476,500</strong>（Airレジ日別売上に基づく11月確定・21営業日）を<strong>参考値扱い</strong>として別枠で載せ、3店舗合計には含めていません。</p>
+
+  <section class="kpis" aria-label="全体サマリー">
+    <div class="kpi">
+      <div class="kpi-label">12月 3店舗 売上（12/2時点・途中経過）</div>
+      <div class="big-num">¥119,500</div>
+      <div class="kpi-sub">GS ¥57,500 ＋ PS ¥47,000 ＋ VS ¥15,000 ／ 目標 <strong>¥4,100,000</strong> に対して達成率 <strong>2.9%</strong>、客数 <strong>25名</strong>・客単価 <strong>¥4,780</strong><br>SoLaCeの12月分は未取得です（12月目標 ¥1,100,000）</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">11月 3店舗 売上（確定）</div>
+      <div class="big-num">¥2,990,450</div>
+      <div class="kpi-sub">GS ¥1,517,050（達成率 <strong>84.3%</strong>） ＋ PS ¥976,200（<strong>108.5%</strong>） ＋ VS ¥497,200（<strong>62.2%</strong>） ／ 3店舗 達成率 <strong>85.4%</strong><br>参考：SoLaCe（¥476,500・11月確定）を含む4店舗合算 <strong>¥3,466,950</strong></div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">12月 経費（3店舗・12/2時点）</div>
+      <div class="big-num">¥21,237</div>
+      <div class="kpi-sub">3店舗売上 ¥119,500 − 経費 ¥21,237 ＝ <strong>¥98,263</strong> ／ 経費率 <strong>17.8%</strong>、仕入れ原価率（全体）<strong>18.7%</strong></div>
+    </div>
+  </section>
+
+  <h2>先月 vs 今月 <span class="en">LAST MONTH vs THIS MONTH</span></h2>
+  <p class="section-note">3店舗の売上を1画面で比べた表です。括弧内は各月の目標に対する達成率です。12月は12月2日時点の途中経過です。客数・客単価は11月確定値で、括弧内は10月確定値です。12月の客数・客単価はダッシュボードと店舗詳細に載せています。SoLaCeは参考値のため、この比較には含めていません（下の別枠で表示）。</p>
+  <div class="card-section" style="padding:0;overflow:hidden">
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>店舗</th><th>先月（11月・確定）</th><th>今月（12月・12/2時点）</th><th>11月 客数（10月）</th><th>11月 客単価（10月）</th><th>差額</th><th>前月比</th></tr></thead>
+      <tbody>
+        <tr><td>GS ゲームサルーン</td><td data-l="先月（11月・確定）">¥1,517,050（達成率 84.3%）</td><td data-l="今月（12月・12/2時点）">¥57,500（達成率 2.6%）</td><td data-l="11月 客数（10月）">296名（300名）</td><td data-l="11月 客単価（10月）">¥5,125（¥5,333）</td><td data-l="差額">—</td><td data-l="前月比">—</td></tr>
+        <tr><td>PS ポケットサルーン</td><td data-l="先月（11月・確定）">¥976,200（達成率 108.5%）</td><td data-l="今月（12月・12/2時点）">¥47,000（達成率 4.7%）</td><td data-l="11月 客数（10月）">166名（191名）</td><td data-l="11月 客単価（10月）">¥5,880（¥5,939）</td><td data-l="差額">—</td><td data-l="前月比">—</td></tr>
+        <tr><td>VS VSサルーン</td><td data-l="先月（11月・確定）">¥497,200（達成率 62.2%）</td><td data-l="今月（12月・12/2時点）">¥15,000（達成率 1.7%）</td><td data-l="11月 客数（10月）">122名（157名）</td><td data-l="11月 客単価（10月）">¥4,075（¥4,589）</td><td data-l="差額">—</td><td data-l="前月比">—</td></tr>
+      </tbody>
+      <tfoot><tr><td>3店舗合計</td><td data-l="先月（11月・確定）">¥2,990,450（達成率 85.4%）</td><td data-l="今月（12月・12/2時点）">¥119,500（達成率 2.9%）</td><td data-l="11月 客数（10月）">584名（648名）</td><td data-l="11月 客単価（10月）">¥5,121（¥5,332）</td><td data-l="差額">—</td><td data-l="前月比">—</td></tr></tfoot>
+    </table>
+  </div>
+  </div>
+  <p class="foot-note">12月は経過2日（12/2時点）の途中経過のため、差額・前月比は表示していません。12月の客数は GS 9名 ／ PS 12名 ／ VS 4名（合計25名）、客単価は GS ¥6,388 ／ PS ¥3,916 ／ VS ¥3,750（全体 ¥4,780）です。</p>
+
+  </div>
+
+  <div class="tab-panel" id="panel-stores">
+  <h2>店舗別 — 今月 <span class="en">DECEMBER</span></h2>
+  <p class="section-note">12月2日時点の途中経過です（経過2日）。各カードには11月の確定値も併記しています。</p>
+
+  <section class="stores">
+    <!-- GS -->
+    <article class="store">
+      <div class="store-head">
+        <div><span class="store-badge badge-gs">GS</span><div class="store-name">GS ゲームサルーン</div><div class="store-area">錦3丁目 ・ 旗艦店</div></div>
+        <span class="pace warn">12/2時点・途中</span>
+      </div>
+      <div class="store-sales">¥57,500 <small>/ 12月 累計</small></div>
+      <div class="target-line">目標 ¥2,200,000 ・ 達成率 <strong>2.6%</strong>（12/2時点）</div>
+      <div class="bar warn"><i style="width:2.6%"></i></div>
+      <div class="bar-meta"><span>進捗 2.6%</span><span>経過 2日／全31営業日</span></div>
+      <div class="rows">
+        <div class="row"><span class="k">今月 客数・客単価</span><span class="v">9名 ・ ¥6,388</span></div>
+        <div class="row"><span class="k">着地見込み</span><span class="v">¥891,250（目標比 40.5%）</span></div>
+        <div class="row"><span class="k">目標 ¥2,200,000 まで</span><span class="v">あと ¥2,142,500</span></div>
+        <div class="row"><span class="k">損益ライン ¥1,650,000 まで</span><span class="v">あと ¥1,592,500</span></div>
+        <div class="row"><span class="k">12月 経費</span><span class="v">¥5,489（売上−経費 ¥52,011）</span></div>
+        <div class="row"><span class="k">先月（11月確定）</span><span class="v">¥1,517,050（達成率 84.3%）</span></div>
+        <div class="row"><span class="k">11月 客数・客単価（確定）</span><span class="v">296名 ・ ¥5,125</span></div>
+      </div>
+      <div class="verdict"><strong>会議で見る点</strong>12月は2日経過で ¥57,500、客数9名・客単価 ¥6,388 です。着地見込みは ¥891,250（目標比 40.5%）、目標までの必要ペースは ¥73,879/日（残り29日）です。11月確定は ¥1,517,050 で目標未達（84.3%）でした。12月目標は ¥2,200,000 です。</div>
+    </article>
+
+    <!-- PS -->
+    <article class="store">
+      <div class="store-head">
+        <div><span class="store-badge badge-ps">PS</span><div class="store-name">PS ポケットサルーン</div><div class="store-area">岡崎市 ・ 平成レトロBAR</div></div>
+        <span class="pace warn">12/2時点・途中</span>
+      </div>
+      <div class="store-sales">¥47,000 <small>/ 12月 累計</small></div>
+      <div class="target-line">目標 ¥1,000,000 ・ 達成率 <strong>4.7%</strong>（12/2時点）</div>
+      <div class="bar warn"><i style="width:4.7%"></i></div>
+      <div class="bar-meta"><span>進捗 4.7%</span><span>経過 2日／全23営業日</span></div>
+      <div class="rows">
+        <div class="row"><span class="k">今月 客数・客単価</span><span class="v">12名 ・ ¥3,916</span></div>
+        <div class="row"><span class="k">着地見込み</span><span class="v">¥540,500（目標比 54.1%）</span></div>
+        <div class="row"><span class="k">目標 ¥1,000,000 まで</span><span class="v">あと ¥953,000</span></div>
+        <div class="row"><span class="k">損益ライン ¥800,000 まで</span><span class="v">あと ¥753,000</span></div>
+        <div class="row"><span class="k">12月 経費</span><span class="v">−¥1,500（売上−経費 ¥48,500）</span></div>
+        <div class="row"><span class="k">先月（11月確定）</span><span class="v">¥976,200（達成率 108.5%）</span></div>
+        <div class="row"><span class="k">11月 客数・客単価（確定）</span><span class="v">166名 ・ ¥5,880</span></div>
+      </div>
+      <div class="verdict"><strong>会議で見る点</strong>12月は2日経過で ¥47,000、客数12名・客単価 ¥3,916 です。着地見込みは ¥540,500（目標比 54.1%）、目標までの必要ペースは ¥45,381/日（残り21日）です。11月は3店で唯一、目標を達成しました（確定 ¥976,200、達成率 108.5%）。12月目標は ¥1,000,000 です。</div>
+    </article>
+
+    <!-- VS -->
+    <article class="store">
+      <div class="store-head">
+        <div><span class="store-badge badge-vs">VS</span><div class="store-name">VS VSサルーン</div><div class="store-area">錦3丁目 ・ 水曜定休</div></div>
+        <span class="pace warn">12/2時点・途中</span>
+      </div>
+      <div class="store-sales">¥15,000 <small>/ 12月 累計</small></div>
+      <div class="target-line">目標 ¥900,000 ・ 達成率 <strong>1.7%</strong>（12/2時点）</div>
+      <div class="bar warn"><i style="width:1.7%"></i></div>
+      <div class="bar-meta"><span>進捗 1.7%</span><span>経過 2日／全26営業日</span></div>
+      <div class="rows">
+        <div class="row"><span class="k">今月 客数・客単価</span><span class="v">4名 ・ ¥3,750</span></div>
+        <div class="row"><span class="k">着地見込み</span><span class="v">¥195,000（目標比 21.7%）</span></div>
+        <div class="row"><span class="k">目標 ¥900,000 まで</span><span class="v">あと ¥885,000</span></div>
+        <div class="row"><span class="k">損益ライン ¥560,000 まで</span><span class="v">あと ¥545,000</span></div>
+        <div class="row"><span class="k">12月 経費</span><span class="v">¥17,248（売上−経費 −¥2,248）</span></div>
+        <div class="row"><span class="k">先月（11月確定）</span><span class="v">¥497,200（達成率 62.2%）</span></div>
+        <div class="row"><span class="k">11月 客数・客単価（確定）</span><span class="v">122名 ・ ¥4,075</span></div>
+      </div>
+      <div class="verdict"><strong>会議で見る点</strong>12月は2日経過で ¥15,000、客数4名・客単価 ¥3,750 です。着地見込みは ¥195,000（目標比 21.7%）、目標までの必要ペースは ¥36,875/日（残り24日）です。なお12/2は水曜定休のはずですが営業し、売上 ¥10,500 が立ちました。11月確定は ¥497,200（達成率 62.2%）と目標に届きませんでした。12月目標は ¥900,000 です。</div>
+    </article>
+  </section>
+
+  <div class="solace">
+    <span class="s-name"><span class="store-badge badge-solace">SoLaCe</span> SoLaCe（ソラス）塩釜口<span class="ref-tag">売上のみ</span></span>
+    <span class="s-num">12月分は未取得</span>
+    <span class="s-note">12月分はダッシュボードにまだ無いため未取得です（売上0円ではありません）。12月目標は ¥1,100,000 です。11月は ¥476,500（目標 ¥800,000 に対して 59.6%）で、Airレジ日別売上に基づく確定値です（参考値扱い）。経費は載せていません（売上のみ）。</span>
+  </div>
+
+  <h2>先月 vs 今月 <span class="en">COMPARISON</span></h2>
+  <p class="section-note">11月確定と12月（12/2時点・途中経過）の並びです。合計は3店舗のみです（SoLaCeは参考値・12月分は未取得）。</p>
+  <div class="card-section" style="padding:0;overflow:hidden">
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>店舗</th><th>11月 確定</th><th>11月 客数（10月）</th><th>11月 客単価（10月）</th><th>12月 累計</th><th>12月 目標</th><th>目標進捗</th><th>着地見込み</th></tr></thead>
+      <tbody>
+        <tr><td>GS ゲームサルーン</td><td data-l="11月 確定">¥1,517,050（84.3%）</td><td data-l="11月 客数（10月）">296名（300名）</td><td data-l="11月 客単価（10月）">¥5,125（¥5,333）</td><td data-l="12月 累計">¥57,500</td><td data-l="12月 目標">¥2,200,000</td><td data-l="目標進捗">2.6%</td><td data-l="着地見込み">¥891,250</td></tr>
+        <tr><td>PS ポケットサルーン</td><td data-l="11月 確定">¥976,200（108.5%）</td><td data-l="11月 客数（10月）">166名（191名）</td><td data-l="11月 客単価（10月）">¥5,880（¥5,939）</td><td data-l="12月 累計">¥47,000</td><td data-l="12月 目標">¥1,000,000</td><td data-l="目標進捗">4.7%</td><td data-l="着地見込み">¥540,500</td></tr>
+        <tr><td>VS VSサルーン</td><td data-l="11月 確定">¥497,200（62.2%）</td><td data-l="11月 客数（10月）">122名（157名）</td><td data-l="11月 客単価（10月）">¥4,075（¥4,589）</td><td data-l="12月 累計">¥15,000</td><td data-l="12月 目標">¥900,000</td><td data-l="目標進捗">1.7%</td><td data-l="着地見込み">¥195,000</td></tr>
+        <tr><td>SoLaCe（ソラス）※参考値</td><td data-l="11月 確定">¥476,500（59.6%・11月確定）</td><td data-l="11月 客数（10月）">—（データなし）</td><td data-l="11月 客単価（10月）">—（データなし）</td><td data-l="12月 累計">未取得</td><td data-l="12月 目標">¥1,100,000</td><td data-l="目標進捗">—</td><td data-l="着地見込み">—</td></tr>
+      </tbody>
+      <tfoot><tr><td>3店舗 合計</td><td data-l="11月 確定">¥2,990,450（85.4%）</td><td data-l="11月 客数（10月）">584名（648名）</td><td data-l="11月 客単価（10月）">¥5,121（¥5,332）</td><td data-l="12月 累計">¥119,500</td><td data-l="12月 目標">¥4,100,000</td><td data-l="目標進捗">2.9%</td><td data-l="着地見込み">—</td></tr></tfoot>
+    </table>
+  </div>
+  </div>
+  <p class="foot-note">12月目標：GS ¥2,200,000 ／ PS ¥1,000,000 ／ VS ¥900,000 ／ SoLaCe ¥1,100,000。損益ライン：GS ¥1,650,000 ／ PS ¥800,000 ／ VS ¥560,000 ／ SoLaCe ¥750,000（試算）。12月は12/2時点の途中経過です。参考：10月確定は GS ¥1,600,190 ／ PS ¥1,134,400 ／ VS ¥720,500、3店舗合計 ¥3,455,090 でした。</p>
+
+  </div>
+
+  <div class="tab-panel" id="panel-weekly">
+  <h2>週間売上比較（日〜土） <span class="en">WEEKLY</span></h2>
+  <p class="section-note">週は日曜〜土曜で区切っています。日別の金額は円単位です。週合計・前週比は3店舗のみで計算し、SoLaCeは参考値として別記しています。進行中の週（11/29〜12/5）は途中経過で、12/2まで判明しています。前週（11/22〜11/28）との前週比は、週が進行中のため参考値です。第3週はGSの金曜（11/20）が ¥263,700 と突出し、週合計を押し上げました。</p>
+
+  <div class="chart-card" role="img" aria-label="週ごとの3店舗合計売上の積み上げ棒グラフ。第1週55万8800円、第2週78万8400円で前週比プラス41.1パーセント、第3週84万8200円でプラス7.6パーセント、第4週72万2800円でマイナス14.8パーセント、第5週は途中経過で19万1750円。店舗別内訳はGS・PS・VSの積み上げで表示。SoLaCeは参考値として別棒で表示し、合計には含まない。第5週のSoLaCeは未取得。">
+    <div class="chart-head">
+      <span class="chart-title">週別売上グラフ（3店舗合計・積み上げ）</span>
+      <span class="chart-sub">棒の上の数字＝3店舗合計 ／ 棒の中の数字＝店舗別（万円）</span>
+    </div>
+    <div class="chart-legend" aria-hidden="true">
+      <span class="lg"><span class="sw sw-gs"></span>GS ゲームサルーン</span>
+      <span class="lg"><span class="sw sw-ps"></span>PS ポケットサルーン</span>
+      <span class="lg"><span class="sw sw-vs"></span>VS VSサルーン</span>
+      <span class="lg"><span class="sw sw-solace"></span>SoLaCe（参考・合計に含まない）</span>
+      <span class="lg-note">第5週は途中経過のため破線で表示</span>
+    </div>
+    <div class="chart-wrap">
+      <svg viewBox="0 0 1000 560" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <pattern id="solaceHatch" width="8" height="8" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
+            <rect width="8" height="8" fill="#5b7189"></rect>
+            <rect width="4" height="8" fill="#b9cbdd"></rect>
+          </pattern>
+        </defs>
+        <!-- gridlines: 900,000 yen = 360px, baseline y=440 -->
+        <line class="grid-line" x1="80" y1="120" x2="980" y2="120"></line>
+        <line class="grid-line" x1="80" y1="200" x2="980" y2="200"></line>
+        <line class="grid-line" x1="80" y1="280" x2="980" y2="280"></line>
+        <line class="grid-line" x1="80" y1="360" x2="980" y2="360"></line>
+        <text class="axis-label" x="70" y="125" font-size="15">80万</text>
+        <text class="axis-label" x="70" y="205" font-size="15">60万</text>
+        <text class="axis-label" x="70" y="285" font-size="15">40万</text>
+        <text class="axis-label" x="70" y="365" font-size="15">20万</text>
+        <text class="axis-label" x="70" y="445" font-size="15">0</text>
+
+        <!-- W1 total 558,800 : GS 193,700 / PS 261,600 / VS 103,500 ; SoLaCe 73,500 -->
+        <rect class="seg-gs" x="120" y="362.5" width="88" height="77.5" rx="3"></rect>
+        <rect class="seg-ps" x="120" y="257.9" width="88" height="104.6"></rect>
+        <rect class="seg-vs" x="120" y="216.5" width="88" height="41.4"></rect>
+        <text class="seg-label" x="164" y="407" font-size="15">19.4万</text>
+        <text class="seg-label" x="164" y="315" font-size="15">26.2万</text>
+        <text class="seg-label-light" x="164" y="243" font-size="14">10.4万</text>
+        <text class="total-label" x="164" y="198" font-size="21">¥558,800</text>
+        <rect x="216" y="410.6" width="32" height="29.4" fill="url(#solaceHatch)" stroke="#b9cbdd" stroke-width="1.5"></rect>
+        <text class="solace-label" x="232" y="400" font-size="12">¥73,500</text>
+        <text class="week-label" x="184" y="470" font-size="18">第1週</text>
+        <text class="week-date" x="184" y="493" font-size="14">11/1〜11/7</text>
+        <text class="wow-label flat" x="184" y="518" font-size="15">前週比 —</text>
+
+        <!-- W2 total 788,400 : GS 377,700 / PS 324,700 / VS 86,000 ; SoLaCe 110,300 -->
+        <rect class="seg-gs" x="300" y="288.9" width="88" height="151.1" rx="3"></rect>
+        <rect class="seg-ps" x="300" y="159" width="88" height="129.9"></rect>
+        <rect class="seg-vs" x="300" y="124.6" width="88" height="34.4"></rect>
+        <text class="seg-label" x="344" y="370" font-size="15">37.8万</text>
+        <text class="seg-label" x="344" y="230" font-size="15">32.5万</text>
+        <text class="seg-label-light" x="344" y="146" font-size="14">8.6万</text>
+        <text class="total-label" x="344" y="106" font-size="21">¥788,400</text>
+        <rect x="396" y="395.9" width="32" height="44.1" fill="url(#solaceHatch)" stroke="#b9cbdd" stroke-width="1.5"></rect>
+        <text class="solace-label" x="412" y="385" font-size="12">¥110,300</text>
+        <text class="week-label" x="364" y="470" font-size="18">第2週</text>
+        <text class="week-date" x="364" y="493" font-size="14">11/8〜11/14</text>
+        <text class="wow-label up" x="364" y="518" font-size="15">前週比 +41.1%</text>
+
+        <!-- W3 total 848,200 : GS 527,200 / PS 204,000 / VS 117,000 ; SoLaCe 91,800 -->
+        <rect class="seg-gs" x="480" y="229.1" width="88" height="210.9" rx="3"></rect>
+        <rect class="seg-ps" x="480" y="147.5" width="88" height="81.6"></rect>
+        <rect class="seg-vs" x="480" y="100.7" width="88" height="46.8"></rect>
+        <text class="seg-label" x="524" y="341" font-size="15">52.7万</text>
+        <text class="seg-label" x="524" y="194" font-size="15">20.4万</text>
+        <text class="seg-label-light" x="524" y="130" font-size="14">11.7万</text>
+        <text class="total-label" x="524" y="82" font-size="21">¥848,200</text>
+        <rect x="576" y="403.3" width="32" height="36.7" fill="url(#solaceHatch)" stroke="#b9cbdd" stroke-width="1.5"></rect>
+        <text class="solace-label" x="592" y="393" font-size="12">¥91,800</text>
+        <text class="week-label" x="544" y="470" font-size="18">第3週</text>
+        <text class="week-date" x="544" y="493" font-size="14">11/15〜11/21</text>
+        <text class="wow-label up" x="544" y="518" font-size="15">前週比 +7.6%</text>
+
+        <!-- W4 total 722,800 : GS 383,800 / PS 185,900 / VS 153,100 ; SoLaCe 186,400 -->
+        <rect class="seg-gs" x="660" y="286.5" width="88" height="153.5" rx="3"></rect>
+        <rect class="seg-ps" x="660" y="212.1" width="88" height="74.4"></rect>
+        <rect class="seg-vs" x="660" y="150.9" width="88" height="61.2"></rect>
+        <text class="seg-label" x="704" y="369" font-size="15">38.4万</text>
+        <text class="seg-label" x="704" y="255" font-size="15">18.6万</text>
+        <text class="seg-label-light" x="704" y="187" font-size="14">15.3万</text>
+        <text class="total-label" x="704" y="132" font-size="21">¥722,800</text>
+        <rect x="756" y="365.4" width="32" height="74.6" fill="url(#solaceHatch)" stroke="#b9cbdd" stroke-width="1.5"></rect>
+        <text class="solace-label" x="772" y="355" font-size="12">¥186,400</text>
+        <text class="week-label" x="724" y="470" font-size="18">第4週</text>
+        <text class="week-date" x="724" y="493" font-size="14">11/22〜11/28</text>
+        <text class="wow-label down" x="724" y="518" font-size="15">前週比 −14.8%</text>
+
+        <!-- W5 total 191,750 (partial) : GS 92,150 / PS 47,000 / VS 52,600 ; SoLaCe not obtained -->
+        <rect class="seg-gs" x="840" y="403.1" width="88" height="36.9" rx="3"></rect>
+        <rect class="seg-ps" x="840" y="384.3" width="88" height="18.8"></rect>
+        <rect class="seg-vs" x="840" y="363.3" width="88" height="21"></rect>
+        <rect class="partial-outline" x="840" y="363.3" width="88" height="76.7" rx="3"></rect>
+        <text class="seg-label" x="884" y="427" font-size="13">9.2万</text>
+        <text x="832" y="378" font-size="13" font-weight="700" fill="#8ab8ff" text-anchor="end">VS 5.3万</text>
+        <text x="832" y="398" font-size="13" font-weight="700" fill="#ffb84d" text-anchor="end">PS 4.7万</text>
+        <text class="total-label" x="884" y="345" font-size="21">¥191,750</text>
+        <text class="solace-label" x="952" y="424" font-size="12">未取得</text>
+        <text class="week-label" x="884" y="470" font-size="18">第5週（途中）</text>
+        <text class="week-date" x="884" y="493" font-size="14">11/29〜12/5</text>
+        <text class="wow-label ref" x="884" y="518" font-size="15">前週比 −73.5%（参考）</text>
+
+        <line class="base-line" x1="80" y1="440" x2="980" y2="440"></line>
+      </svg>
+    </div>
+    <div class="table-wrap chart-summary">
+      <table>
+        <thead><tr><th>週</th><th>GS</th><th>PS</th><th>VS</th><th>3店舗合計</th><th>前週比</th><th>SoLaCe（参考）</th></tr></thead>
+        <tbody>
+          <tr><td>第1週 11/1〜11/7</td><td data-l="GS">¥193,700</td><td data-l="PS">¥261,600</td><td data-l="VS">¥103,500</td><td data-l="3店舗合計" class="cs-total">¥558,800</td><td data-l="前週比">—</td><td data-l="SoLaCe（参考）">¥73,500</td></tr>
+          <tr><td>第2週 11/8〜11/14</td><td data-l="GS">¥377,700</td><td data-l="PS">¥324,700</td><td data-l="VS">¥86,000</td><td data-l="3店舗合計" class="cs-total">¥788,400</td><td data-l="前週比">+41.1%</td><td data-l="SoLaCe（参考）">¥110,300</td></tr>
+          <tr><td>第3週 11/15〜11/21</td><td data-l="GS">¥527,200</td><td data-l="PS">¥204,000</td><td data-l="VS">¥117,000</td><td data-l="3店舗合計" class="cs-total">¥848,200</td><td data-l="前週比">+7.6%</td><td data-l="SoLaCe（参考）">¥91,800</td></tr>
+          <tr><td>第4週 11/22〜11/28</td><td data-l="GS">¥383,800</td><td data-l="PS">¥185,900</td><td data-l="VS">¥153,100</td><td data-l="3店舗合計" class="cs-total">¥722,800</td><td data-l="前週比">−14.8%</td><td data-l="SoLaCe（参考）">¥186,400</td></tr>
+          <tr><td>第5週 11/29〜12/5（途中経過）</td><td data-l="GS">¥92,150</td><td data-l="PS">¥47,000</td><td data-l="VS">¥52,600</td><td data-l="3店舗合計" class="cs-total">¥191,750</td><td data-l="前週比">−73.5%（参考値）</td><td data-l="SoLaCe（参考）">未取得</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="foot-note">SoLaCeは参考値のため、細い斜線の別棒で表示し、3店舗合計には含めていません。第5週は途中経過（12/2まで判明）です。第5週のSoLaCeは未取得です。</p>
+  </div>
+
+  <p class="detail-head">日別内訳（データ確認用）</p>
+
+  <div class="week">
+    <div class="week-head">
+      <span class="week-title">第1週　11/1（日）〜11/7（土）</span>
+      <span class="week-total">3店舗合計 ¥558,800</span>
+    </div>
+    <div class="table-wrap">
+      <table class="week-table">
+        <thead><tr><th>店舗</th><th>日</th><th>月</th><th>火</th><th>水</th><th>木</th><th>金</th><th>土</th><th>週合計</th><th>前週比</th></tr></thead>
+        <tbody>
+          <tr><td>GS ゲームサルーン</td><td data-l="日">0<span class="zero-note">休業</span></td><td data-l="月">48,300</td><td data-l="火">9,200</td><td data-l="水">14,500</td><td data-l="木">8,300</td><td data-l="金">45,200</td><td data-l="土">68,200</td><td data-l="週合計" class="wk-total">¥193,700</td><td data-l="前週比"><span class="wow flat">—</span></td></tr>
+          <tr><td>PS ポケットサルーン</td><td data-l="日">0</td><td data-l="月">0</td><td data-l="火">51,200</td><td data-l="水">32,000</td><td data-l="木">34,600</td><td data-l="金">43,000</td><td data-l="土">100,800</td><td data-l="週合計" class="wk-total">¥261,600</td><td data-l="前週比"><span class="wow flat">—</span></td></tr>
+          <tr><td>VS VSサルーン</td><td data-l="日">0</td><td data-l="月">22,000</td><td data-l="火">17,900</td><td data-l="水">0<span class="zero-note">定休</span></td><td data-l="木">25,600</td><td data-l="金">14,500</td><td data-l="土">23,500</td><td data-l="週合計" class="wk-total">¥103,500</td><td data-l="前週比"><span class="wow flat">—</span></td></tr>
+          <tr><td>SoLaCe（ソラス）※参考</td><td data-l="日">6,300</td><td data-l="月">14,500</td><td data-l="火">5,600</td><td data-l="水">0</td><td data-l="木">0<span class="zero-note">定休</span></td><td data-l="金">17,700</td><td data-l="土">29,400</td><td data-l="週合計" class="wk-total">¥73,500</td><td data-l="前週比"><span class="wow flat">—</span></td></tr>
+        </tbody>
+        <tfoot><tr><td>3店舗合計</td><td data-l="日">0</td><td data-l="月">70,300</td><td data-l="火">78,300</td><td data-l="水">46,500</td><td data-l="木">68,500</td><td data-l="金">102,700</td><td data-l="土">192,500</td><td data-l="週合計">¥558,800</td><td data-l="前週比">—</td></tr></tfoot>
+      </table>
+    </div>
+  </div>
+
+  <div class="week">
+    <div class="week-head">
+      <span class="week-title">第2週　11/8（日）〜11/14（土）</span>
+      <span class="week-total">3店舗合計 ¥788,400 <span class="vs-note">（前週比 +41.1%）</span></span>
+    </div>
+    <div class="table-wrap">
+      <table class="week-table">
+        <thead><tr><th>店舗</th><th>日</th><th>月</th><th>火</th><th>水</th><th>木</th><th>金</th><th>土</th><th>週合計</th><th>前週比</th></tr></thead>
+        <tbody>
+          <tr><td>GS ゲームサルーン</td><td data-l="日">29,100</td><td data-l="月">2,800</td><td data-l="火">48,500</td><td data-l="水">66,200</td><td data-l="木">70,600</td><td data-l="金">84,700</td><td data-l="土">75,800</td><td data-l="週合計" class="wk-total">¥377,700</td><td data-l="前週比"><span class="wow up">+95.0%</span></td></tr>
+          <tr><td>PS ポケットサルーン</td><td data-l="日">0</td><td data-l="月">0</td><td data-l="火">17,300</td><td data-l="水">48,900</td><td data-l="木">63,500</td><td data-l="金">86,400</td><td data-l="土">108,600</td><td data-l="週合計" class="wk-total">¥324,700</td><td data-l="前週比"><span class="wow up">+24.1%</span></td></tr>
+          <tr><td>VS VSサルーン</td><td data-l="日">40,500</td><td data-l="月">6,000</td><td data-l="火">15,000</td><td data-l="水">0<span class="zero-note">定休</span></td><td data-l="木">2,000</td><td data-l="金">16,000</td><td data-l="土">6,500</td><td data-l="週合計" class="wk-total">¥86,000</td><td data-l="前週比"><span class="wow down">−16.9%</span></td></tr>
+          <tr><td>SoLaCe（ソラス）※参考</td><td data-l="日">28,700</td><td data-l="月">0</td><td data-l="火">0</td><td data-l="水">13,500</td><td data-l="木">0</td><td data-l="金">1,600</td><td data-l="土">66,500</td><td data-l="週合計" class="wk-total">¥110,300</td><td data-l="前週比"><span class="wow up">+50.1%</span></td></tr>
+        </tbody>
+        <tfoot><tr><td>3店舗合計</td><td data-l="日">69,600</td><td data-l="月">8,800</td><td data-l="火">80,800</td><td data-l="水">115,100</td><td data-l="木">136,100</td><td data-l="金">187,100</td><td data-l="土">190,900</td><td data-l="週合計">¥788,400</td><td data-l="前週比">+41.1%</td></tr></tfoot>
+      </table>
+    </div>
+  </div>
+
+  <div class="week">
+    <div class="week-head">
+      <span class="week-title">第3週　11/15（日）〜11/21（土）</span>
+      <span class="week-total">3店舗合計 ¥848,200 <span class="vs-note">（前週比 +7.6%）</span></span>
+    </div>
+    <div class="table-wrap">
+      <table class="week-table">
+        <thead><tr><th>店舗</th><th>日</th><th>月</th><th>火</th><th>水</th><th>木</th><th>金</th><th>土</th><th>週合計</th><th>前週比</th></tr></thead>
+        <tbody>
+          <tr><td>GS ゲームサルーン</td><td data-l="日">18,800</td><td data-l="月">2,000</td><td data-l="火">17,100</td><td data-l="水">75,200</td><td data-l="木">47,300</td><td data-l="金">263,700</td><td data-l="土">103,100</td><td data-l="週合計" class="wk-total">¥527,200</td><td data-l="前週比"><span class="wow up">+39.6%</span></td></tr>
+          <tr><td>PS ポケットサルーン</td><td data-l="日">0</td><td data-l="月">0</td><td data-l="火">38,700</td><td data-l="水">28,000</td><td data-l="木">36,500</td><td data-l="金">34,200</td><td data-l="土">66,600</td><td data-l="週合計" class="wk-total">¥204,000</td><td data-l="前週比"><span class="wow down">−37.2%</span></td></tr>
+          <tr><td>VS VSサルーン</td><td data-l="日">0</td><td data-l="月">6,000</td><td data-l="火">3,500</td><td data-l="水">0<span class="zero-note">定休</span></td><td data-l="木">2,000</td><td data-l="金">63,300</td><td data-l="土">42,200</td><td data-l="週合計" class="wk-total">¥117,000</td><td data-l="前週比"><span class="wow up">+36.0%</span></td></tr>
+          <tr><td>SoLaCe（ソラス）※参考</td><td data-l="日">19,100</td><td data-l="月">0</td><td data-l="火">—<span class="zero-note">データなし</span></td><td data-l="水">4,500</td><td data-l="木">18,000</td><td data-l="金">37,500</td><td data-l="土">12,700</td><td data-l="週合計" class="wk-total">¥91,800</td><td data-l="前週比"><span class="wow down">−16.8%</span></td></tr>
+        </tbody>
+        <tfoot><tr><td>3店舗合計</td><td data-l="日">18,800</td><td data-l="月">8,000</td><td data-l="火">59,300</td><td data-l="水">103,200</td><td data-l="木">85,800</td><td data-l="金">361,200</td><td data-l="土">211,900</td><td data-l="週合計">¥848,200</td><td data-l="前週比">+7.6%</td></tr></tfoot>
+      </table>
+    </div>
+  </div>
+
+  <div class="week">
+    <div class="week-head">
+      <span class="week-title">第4週　11/22（日）〜11/28（土）</span>
+      <span class="week-total">3店舗合計 ¥722,800 <span class="vs-note">（前週比 −14.8%）</span></span>
+    </div>
+    <div class="table-wrap">
+      <table class="week-table">
+        <thead><tr><th>店舗</th><th>日</th><th>月</th><th>火</th><th>水</th><th>木</th><th>金</th><th>土</th><th>週合計</th><th>前週比</th></tr></thead>
+        <tbody>
+          <tr><td>GS ゲームサルーン</td><td data-l="日">68,400</td><td data-l="月">6,500</td><td data-l="火">49,300</td><td data-l="水">12,500</td><td data-l="木">99,800</td><td data-l="金">55,100</td><td data-l="土">92,200</td><td data-l="週合計" class="wk-total">¥383,800</td><td data-l="前週比"><span class="wow down">−27.2%</span></td></tr>
+          <tr><td>PS ポケットサルーン</td><td data-l="日">0<span class="zero-note">定休</span></td><td data-l="月">0<span class="zero-note">定休</span></td><td data-l="火">32,000</td><td data-l="水">37,200</td><td data-l="木">21,500</td><td data-l="金">33,700</td><td data-l="土">61,500</td><td data-l="週合計" class="wk-total">¥185,900</td><td data-l="前週比"><span class="wow down">−8.9%</span></td></tr>
+          <tr><td>VS VSサルーン</td><td data-l="日">34,000</td><td data-l="月">0</td><td data-l="火">25,000</td><td data-l="水">0<span class="zero-note">定休</span></td><td data-l="木">44,600</td><td data-l="金">26,500</td><td data-l="土">23,000</td><td data-l="週合計" class="wk-total">¥153,100</td><td data-l="前週比"><span class="wow up">+30.9%</span></td></tr>
+          <tr><td>SoLaCe（ソラス）※参考</td><td data-l="日">34,500</td><td data-l="月">15,800</td><td data-l="火">0<span class="zero-note">定休</span></td><td data-l="水">6,000</td><td data-l="木">0<span class="zero-note">定休</span></td><td data-l="金">22,900</td><td data-l="土">107,200</td><td data-l="週合計" class="wk-total">¥186,400</td><td data-l="前週比"><span class="wow up">+103.1%</span></td></tr>
+        </tbody>
+        <tfoot><tr><td>3店舗合計</td><td data-l="日">102,400</td><td data-l="月">6,500</td><td data-l="火">106,300</td><td data-l="水">49,700</td><td data-l="木">165,900</td><td data-l="金">115,300</td><td data-l="土">176,700</td><td data-l="週合計">¥722,800</td><td data-l="前週比">−14.8%</td></tr></tfoot>
+      </table>
+    </div>
+    <p class="foot-note">第4週は終了した週で、3店舗分は確定済みです。11月28日（土）の当日売上は GS ¥92,200 ／ PS ¥61,500 ／ VS ¥23,000 ／ 3店舗計 ¥176,700 でした。SoLaCeの第4週は ¥186,400 で、Airレジ日別売上の実績です（11/28（土）が ¥107,200 と突出しました）。第1〜4週の週計と第5週の11月分（3店舗 ¥72,250）の合計は、月次確定（GS ¥1,517,050 ／ PS ¥976,200 ／ VS ¥497,200）と一致します。SoLaCeの11月分は ¥476,500（Airレジ日別売上に基づく11月確定・21営業日）です。</p>
+  </div>
+
+  <div class="week">
+    <div class="week-head">
+      <span class="week-title">第5週　11/29（日）〜12/5（土）<span class="partial">途中経過</span></span>
+      <span class="week-total">3店舗合計 ¥191,750 <span class="vs-note">（前週 ¥722,800 との比較は進行中のため参考値）</span></span>
+    </div>
+    <div class="table-wrap">
+      <table class="week-table">
+        <thead><tr><th>店舗</th><th>日</th><th>月</th><th>火</th><th>水</th><th>木</th><th>金</th><th>土</th><th>週合計</th><th>前週比</th></tr></thead>
+        <tbody>
+          <tr><td>GS ゲームサルーン</td><td data-l="日">0<span class="zero-note">ノーゲスト</span></td><td data-l="月">34,650</td><td data-l="火">43,100</td><td data-l="水">14,400</td><td data-l="木">—</td><td data-l="金">—</td><td data-l="土">—</td><td data-l="週合計" class="wk-total">¥92,150</td><td data-l="前週比"><span class="wow down">−76.0%（参考）</span></td></tr>
+          <tr><td>PS ポケットサルーン</td><td data-l="日">0</td><td data-l="月">0</td><td data-l="火">20,500</td><td data-l="水">26,500</td><td data-l="木">—</td><td data-l="金">—</td><td data-l="土">—</td><td data-l="週合計" class="wk-total">¥47,000</td><td data-l="前週比"><span class="wow down">−74.7%（参考）</span></td></tr>
+          <tr><td>VS VSサルーン</td><td data-l="日">4,000</td><td data-l="月">33,600</td><td data-l="火">4,500</td><td data-l="水">10,500</td><td data-l="木">—</td><td data-l="金">—</td><td data-l="土">—</td><td data-l="週合計" class="wk-total">¥52,600</td><td data-l="前週比"><span class="wow down">−65.6%（参考）</span></td></tr>
+          <tr><td>SoLaCe（ソラス）※参考</td><td data-l="日">未取得</td><td data-l="月">未取得</td><td data-l="火">未取得</td><td data-l="水">未取得</td><td data-l="木">—</td><td data-l="金">—</td><td data-l="土">—</td><td data-l="週合計" class="wk-total">未取得</td><td data-l="前週比"><span class="wow flat">—</span></td></tr>
+        </tbody>
+        <tfoot><tr><td>3店舗合計</td><td data-l="日">4,000</td><td data-l="月">68,250</td><td data-l="火">68,100</td><td data-l="水">51,400</td><td data-l="木">—</td><td data-l="金">—</td><td data-l="土">—</td><td data-l="週合計">¥191,750</td><td data-l="前週比">−73.5%（参考値）</td></tr></tfoot>
+      </table>
+    </div>
+    <p class="foot-note">第5週は11/29（日）〜12/5（土）の週で途中経過です。11/29は GS ¥0（ノーゲスト）／ PS ¥0 ／ VS ¥4,000、11/30は GS ¥34,650 ／ PS ¥0 ／ VS ¥33,600、12/1は GS ¥43,100 ／ PS ¥20,500 ／ VS ¥4,500、12/2は GS ¥14,400 ／ PS ¥26,500 ／ VS ¥10,500 でした。週合計は GS ¥92,150 ／ PS ¥47,000 ／ VS ¥52,600 ／ 3店舗合計 ¥191,750 です。前週（11/22〜11/28）3店舗合計 ¥722,800、その前週（11/15〜11/21）3店舗合計 ¥848,200（前週比 −14.8%）で、今週との前週比は週が進行中のため参考値です。SoLaCeの進行中週分は未取得です。</p>
+  </div>
+
+  </div>
+
+  <div class="tab-panel" id="panel-exp">
+  <h2>経費一覧 — 12月（12/2時点） <span class="en">EXPENSES</span></h2>
+  <p class="section-note">2026年12月・12月2日時点の途中経過です。経費率＝経費 ÷ 売上。経費累計合計は ¥21,237、3店舗売上 ¥119,500 に対して売上−経費は ¥98,263、全体の経費率は 17.8%、仕入れ合計は ¥22,337 で仕入れ原価率（全体）は 18.7% です。</p>
+  <section class="exp-grid">
+    <div class="exp">
+      <h3><span class="store-badge badge-gs">GS</span> GS ゲームサルーン</h3>
+      <div class="total">¥5,489</div>
+      <dl>
+        <div class="erow"><dt>売上（12月・12/2時点）</dt><dd>¥57,500</dd></div>
+        <div class="erow"><dt>経費率</dt><dd>9.5%</dd></div>
+        <div class="erow"><dt>売上 − 経費</dt><dd>¥52,011</dd></div>
+        <div class="erow"><dt>うち仕入れ原価率</dt><dd>8.9%</dd></div>
+        <div class="erow"><dt>内訳：仕入れ（酒類）</dt><dd>¥5,089</dd></div>
+        <div class="erow"><dt>内訳：過不足</dt><dd>¥400</dd></div>
+      </dl>
+    </div>
+    <div class="exp">
+      <h3><span class="store-badge badge-ps">PS</span> PS ポケットサルーン</h3>
+      <div class="total">−¥1,500</div>
+      <dl>
+        <div class="erow"><dt>売上（12月・12/2時点）</dt><dd>¥47,000</dd></div>
+        <div class="erow"><dt>経費率</dt><dd>-3.2%</dd></div>
+        <div class="erow"><dt>売上 − 経費</dt><dd>¥48,500</dd></div>
+        <div class="erow"><dt>うち仕入れ原価率</dt><dd>0.0%</dd></div>
+        <div class="erow"><dt>内訳：過不足（余剰）</dt><dd>−¥1,500</dd></div>
+      </dl>
+    </div>
+    <div class="exp">
+      <h3><span class="store-badge badge-vs">VS</span> VS VSサルーン</h3>
+      <div class="total">¥17,248</div>
+      <dl>
+        <div class="erow"><dt>売上（12月・12/2時点）</dt><dd>¥15,000</dd></div>
+        <div class="erow"><dt>経費率</dt><dd>115.0%</dd></div>
+        <div class="erow"><dt>売上 − 経費</dt><dd>−¥2,248</dd></div>
+        <div class="erow"><dt>うち仕入れ原価率</dt><dd>115.0%</dd></div>
+        <div class="erow"><dt>内訳：仕入れ（酒類）</dt><dd>¥9,898</dd></div>
+        <div class="erow"><dt>内訳：仕入れ（シーシャ）</dt><dd>¥7,350</dd></div>
+      </dl>
+    </div>
+  </section>
+  <p class="foot-note">12月（12/2時点）の経費累計合計は ¥21,237（GS ¥5,489 ／ PS −¥1,500 ／ VS ¥17,248）です。全体の経費率は 17.8%、仕入れ合計は ¥22,337 で仕入れ原価率（全体）は 18.7% です。PSの過不足 −¥1,500 は余剰です。SoLaCeの経費は載せていません（売上のみ）。</p>
+
+  </div>
+
+  <div class="tab-panel" id="panel-monthly">
+  <h2>2026年 月別売上 <span class="en">MONTHLY 2026</span></h2>
+  <p class="section-note">2026年1月〜12月の月別売上です。1〜11月は確定値（SoLaCeの11月は ¥476,500・11月確定）、12月は12/2時点の途中経過です。合計は表示されている月別行の合計で、GS ¥19,556,780 ／ PS ¥7,994,350 ／ VS ¥6,906,700 ／ SoLaCe ¥6,182,000、総計 ¥40,639,830 です（SoLaCeの12月分は未取得のため含みません）。</p>
+  <div class="card-section" style="padding:0;overflow:hidden">
+  <div class="table-wrap">
+    <table class="monthly-table">
+      <thead><tr><th>月</th><th>GS ゲームサルーン</th><th>PS ポケットサルーン</th><th>VS VSサルーン</th><th>SoLaCe（ソラス）</th><th>4店舗合計</th></tr></thead>
+      <tbody>
+        <tr><td>1月</td><td data-l="GS">¥1,510,120</td><td data-l="PS">¥128,000</td><td data-l="VS">¥504,900</td><td data-l="SoLaCe">¥528,400</td><td data-l="4店舗合計" class="m-total">¥2,671,420</td></tr>
+        <tr><td>2月</td><td data-l="GS">¥1,689,600</td><td data-l="PS">¥288,400</td><td data-l="VS">¥491,200</td><td data-l="SoLaCe">¥439,000</td><td data-l="4店舗合計" class="m-total">¥2,908,200</td></tr>
+        <tr><td>3月</td><td data-l="GS">¥2,327,060</td><td data-l="PS">¥227,950</td><td data-l="VS">¥511,000</td><td data-l="SoLaCe">¥373,100</td><td data-l="4店舗合計" class="m-total">¥3,439,110</td></tr>
+        <tr><td>4月</td><td data-l="GS">¥1,805,410</td><td data-l="PS">¥596,500</td><td data-l="VS">¥595,500</td><td data-l="SoLaCe">¥458,200</td><td data-l="4店舗合計" class="m-total">¥3,455,610</td></tr>
+        <tr><td>5月</td><td data-l="GS">¥1,807,980</td><td data-l="PS">¥974,500</td><td data-l="VS">¥742,000</td><td data-l="SoLaCe">¥591,500</td><td data-l="4店舗合計" class="m-total">¥4,115,980</td></tr>
+        <tr><td>6月</td><td data-l="GS">¥1,648,850</td><td data-l="PS">¥913,750</td><td data-l="VS">¥542,000</td><td data-l="SoLaCe">¥385,600</td><td data-l="4店舗合計" class="m-total">¥3,490,200</td></tr>
+        <tr><td>7月</td><td data-l="GS">¥1,769,430</td><td data-l="PS">¥837,250</td><td data-l="VS">¥780,600</td><td data-l="SoLaCe">¥330,700</td><td data-l="4店舗合計" class="m-total">¥3,717,980</td></tr>
+        <tr><td>8月</td><td data-l="GS">¥1,857,380</td><td data-l="PS">¥899,200</td><td data-l="VS">¥726,700</td><td data-l="SoLaCe">¥1,102,700</td><td data-l="4店舗合計" class="m-total">¥4,585,980</td></tr>
+        <tr><td>9月</td><td data-l="GS">¥1,966,210</td><td data-l="PS">¥971,200</td><td data-l="VS">¥780,100</td><td data-l="SoLaCe">¥701,800</td><td data-l="4店舗合計" class="m-total">¥4,419,310</td></tr>
+        <tr><td>10月</td><td data-l="GS">¥1,600,190</td><td data-l="PS">¥1,134,400</td><td data-l="VS">¥720,500</td><td data-l="SoLaCe">¥794,500</td><td data-l="4店舗合計" class="m-total">¥4,249,590</td></tr>
+        <tr><td>11月</td><td data-l="GS">¥1,517,050</td><td data-l="PS">¥976,200</td><td data-l="VS">¥497,200</td><td data-l="SoLaCe">¥476,500</td><td data-l="4店舗合計" class="m-total">¥3,466,950</td></tr>
+        <tr class="partial"><td>12月<span class="partial-tag">途中（12/2時点）</span></td><td data-l="GS">¥57,500</td><td data-l="PS">¥47,000</td><td data-l="VS">¥15,000</td><td data-l="SoLaCe">未取得</td><td data-l="3店舗合計" class="m-total">¥119,500（3店舗合計）</td></tr>
+      </tbody>
+      <tfoot><tr><td>1〜12月 合計（表示行の合計）</td><td data-l="GS">¥19,556,780</td><td data-l="PS">¥7,994,350</td><td data-l="VS">¥6,906,700</td><td data-l="SoLaCe">¥6,182,000</td><td data-l="合計">¥40,639,830</td></tr></tfoot>
+    </table>
+  </div>
+  </div>
+  <p class="foot-note">11月は確定値です（SoLaCeの11月は ¥476,500・11月確定）。12月は12/2時点の途中経過です。合計行は表示されている月別行の合計で、12月の3店舗分 ¥119,500 を含みます（SoLaCeの12月分は未取得のため含みません）。GSは3月の ¥2,327,060 が年間最高、PSは1月 ¥128,000 から10月 ¥1,134,400 まで大きく伸びています。SoLaCeは8月の ¥1,102,700 が突出しています。</p>
+
+  </div>
+
+  <div class="tab-panel" id="panel-schedule">
+  <h2>3日間の予定 <span class="en">SCHEDULE</span></h2>
+  <p class="section-note">今日から3日分の予定です。</p>
+
+  <div class="sched-day">
+    <div class="sched-date">12月3日（木）<span class="sched-today">今日</span></div>
+    <div class="sched-event">
+      <div class="sched-time">18:00〜23:00</div>
+      <div>
+        <div class="sched-title">トミタ出勤</div>
+        <div class="sched-loc">場所：スナックトミタ栄</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sched-day">
+    <div class="sched-date">12月4日（金）</div>
+    <div class="sched-event">
+      <div class="sched-time">16:00〜17:00</div>
+      <div>
+        <div class="sched-title">ゲムサル打ち合わせ</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sched-day">
+    <div class="sched-date">12月5日（土）</div>
+    <div class="sched-event">
+      <div class="sched-time">19:00〜23:55</div>
+      <div>
+        <div class="sched-title">ポケサル</div>
+      </div>
+    </div>
+  </div>
+
+  <p class="sched-note">Googleカレンダー取得 ・ 2026年12月3日 7:32時点の予定</p>
+  </div>
+
+  <footer>数値基準：2026年12月2日（水）時点（12月は12/2時点の途中経過、11月は確定。SoLaCeの11月分は ¥476,500（11月確定・参考値扱い）。SoLaCeの12月分は未取得）／ 11月目標：GS ¥1,800,000・PS ¥900,000・VS ¥800,000・SoLaCe ¥800,000 ／ 12月目標：GS ¥2,200,000・PS ¥1,000,000・VS ¥900,000・SoLaCe ¥1,100,000（4店舗合計 ¥5,200,000）／ 12月 3店舗売上合計 ¥119,500（達成率 2.9%）・ 11月 3店舗売上合計 ¥2,990,450 ・ 参考合算（SoLaCe 11月確定を含む）¥3,466,950</footer>
+</div>
+<script>
+  var btn = document.getElementById('modeBtn');
+  btn.addEventListener('click', function(){
+    var on = document.body.classList.toggle('meeting');
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    btn.textContent = on ? '会議モード：ON（タップで戻す）' : '会議モード：大文字にする';
+  });
+</script>
+<script>
+  // 名古屋市交通局「地下鉄駅別ポケット時刻表」（公式オープンデータ, CC BY 4.0）から読み取った発車時刻リスト。
+  // 時刻は0時起点の分（深夜帯は24時超表記）。wd=平日, hd=土休日。2026年12月2日取得・公式サイト時刻表と全数照合済み。
+  var SUBWAY_STATIONS = [{"name":"名古屋","lat":35.170694,"lon":136.881637,"lines":[{"line":"東山線","dirs":[{"label":"中村公園・高畑方面","wd":"345,349,356,368,378,388,395,403,408,412,417,421,425,429,433,437,441,445,450,454,457,460,464,466,468,470,473,475,477,479,481,483,485,487,489,491,493,495,498,500,502,504,506,508,510,512,514,516,518,520,523,525,527,529,531,533,535,537,539,541,543,545,548,550,552,555,558,560,563,567,570,574,577,581,584,588,592,596,600,604,609,612,617,621,626,631,636,641,646,651,656,661,666,671,676,681,686,691,696,701,706,711,716,721,726,731,736,741,746,751,756,761,766,771,776,781,786,791,796,801,806,811,816,821,826,831,836,841,846,851,856,861,866,871,876,881,886,891,896,901,906,911,916,921,926,930,934,937,940,943,946,949,952,955,958,961,964,967,970,973,976,979,982,985,988,991,994,997,1000,1003,1006,1009,1012,1015,1018,1021,1024,1027,1030,1033,1036,1039,1042,1045,1048,1051,1054,1057,1060,1063,1066,1069,1072,1075,1078,1081,1084,1087,1090,1093,1096,1099,1102,1105,1108,1111,1114,1117,1120,1123,1126,1129,1132,1135,1138,1142,1145,1148,1151,1155,1159,1163,1167,1171,1175,1179,1183,1187,1191,1195,1199,1203,1207,1211,1215,1219,1224,1229,1234,1239,1244,1249,1253,1258,1263,1268,1273,1278,1283,1288,1294,1299,1305,1311,1317,1323,1330,1337,1344,1352,1360,1369,1378,1387,1397,1406,1416,1427,1437,1447,1460","hd":"345,349,356,368,378,388,396,405,413,421,428,435,442,448,454,460,466,472,477,483,488,492,496,500,504,508,512,516,520,524,528,532,536,540,544,548,552,557,561,566,570,575,579,584,588,593,597,602,606,611,615,620,624,629,633,638,642,647,651,656,660,665,669,674,678,683,687,692,696,701,705,710,714,719,723,728,732,737,741,746,750,755,759,764,768,773,777,782,786,791,795,800,804,809,813,818,822,827,831,836,840,845,849,854,858,863,867,872,876,881,885,890,894,899,903,908,912,917,921,926,930,935,939,943,947,951,955,959,963,967,971,975,979,983,987,991,995,999,1003,1006,1010,1013,1017,1020,1024,1027,1031,1034,1038,1041,1045,1048,1052,1055,1059,1062,1066,1069,1073,1076,1080,1083,1087,1091,1095,1099,1103,1107,1111,1115,1119,1123,1127,1131,1136,1140,1145,1150,1155,1160,1165,1170,1175,1180,1185,1190,1196,1201,1207,1212,1218,1223,1229,1235,1241,1247,1253,1259,1266,1273,1280,1287,1295,1303,1311,1319,1327,1335,1343,1351,1360,1369,1378,1387,1397,1407,1417,1427,1437,1447,1460"},{"label":"栄・東山公園・藤が丘方面","wd":"338,346,356,367,377,387,396,405,413,420,425,430,436,440,444,448,450,453,455,457,459,461,463,465,467,469,472,474,476,478,480,482,484,486,488,490,492,494,497,499,501,503,505,507,509,511,513,515,517,519,522,524,526,528,530,532,534,536,538,540,542,544,547,549,551,553,555,557,559,561,563,565,567,569,572,574,576,579,582,585,589,593,597,601,605,609,614,618,623,627,632,637,642,647,652,657,662,667,672,677,682,687,692,697,702,707,712,717,722,727,732,737,742,747,752,757,762,767,772,777,782,787,792,797,802,807,812,817,822,827,832,837,842,847,852,857,862,867,872,877,882,887,892,897,902,907,912,917,922,927,932,937,942,947,952,956,961,964,967,970,973,976,979,982,985,988,991,994,997,1000,1003,1006,1009,1012,1015,1018,1021,1024,1027,1030,1033,1036,1039,1042,1045,1048,1051,1054,1057,1060,1063,1066,1069,1072,1075,1078,1081,1084,1087,1090,1093,1096,1099,1102,1105,1108,1111,1114,1117,1120,1123,1126,1129,1132,1135,1138,1141,1144,1147,1150,1153,1156,1159,1163,1166,1170,1174,1178,1182,1186,1190,1194,1199,1203,1208,1212,1217,1222,1228,1232,1237,1241,1246,1251,1256,1261,1266,1272,1277,1283,1288,1294,1299,1305,1310,1316,1322,1329,1336,1344,1352,1361,1370,1379,1388,1397,1407,1417,1427,1437,1447","hd":"338,346,356,367,377,387,396,405,414,421,427,433,439,445,450,455,460,465,470,474,478,482,486,490,494,498,502,506,510,514,518,522,526,530,534,539,543,548,552,557,561,566,570,575,579,584,588,593,597,602,606,611,615,620,624,629,633,638,642,647,651,656,660,665,669,674,678,683,687,692,696,701,705,710,714,719,723,728,732,737,741,746,750,755,759,764,768,773,777,782,786,791,795,800,804,809,813,818,822,827,831,836,840,845,849,854,858,863,867,872,876,881,885,890,894,899,903,908,912,917,921,926,930,935,939,944,948,953,957,961,965,969,973,977,981,985,989,993,997,1001,1005,1009,1013,1017,1021,1025,1028,1032,1035,1039,1042,1046,1049,1053,1056,1060,1063,1067,1070,1074,1077,1081,1084,1088,1091,1095,1098,1102,1105,1109,1112,1116,1120,1124,1128,1132,1136,1140,1144,1148,1153,1157,1162,1167,1172,1177,1182,1187,1192,1197,1203,1209,1215,1221,1227,1233,1240,1247,1254,1262,1269,1277,1285,1293,1301,1309,1317,1325,1333,1342,1350,1359,1368,1377,1387,1397,1407,1417,1427,1437,1447"}]},{"line":"桜通線","dirs":[{"label":"太閤通方面","wd":"340,356,367,378,388,397,407,416,421,426,430,435,442,448,454,459,465,470,475,479,483,487,491,495,499,503,507,511,515,520,525,530,535,540,545,550,555,560,565,570,575,580,584,589,594,599,605,611,618,625,633,643,653,663,673,683,693,703,713,723,733,743,753,763,773,783,793,803,813,823,833,843,853,863,873,883,893,903,913,923,933,943,953,963,967,973,980,988,995,1003,1010,1018,1025,1033,1040,1046,1052,1058,1064,1070,1076,1082,1088,1094,1100,1106,1112,1118,1124,1130,1136,1142,1148,1154,1160,1166,1172,1178,1184,1190,1198,1206,1214,1222,1230,1238,1246,1254,1262,1270,1278,1286,1294,1303,1313,1323,1333,1343,1353,1363,1373,1385,1397,1409,1421,1433,1445,1457,1468","hd":"340,356,367,378,388,397,402,407,416,426,434,442,449,457,464,472,479,487,494,502,509,517,524,532,539,547,554,562,569,577,585,593,603,608,613,623,633,643,653,663,673,683,693,703,713,723,733,743,753,763,773,783,793,803,813,823,833,843,853,863,873,883,893,903,913,923,933,943,953,963,973,983,993,1003,1013,1023,1033,1043,1053,1063,1073,1083,1093,1103,1113,1123,1133,1143,1153,1163,1173,1183,1193,1203,1213,1223,1233,1243,1253,1263,1273,1283,1293,1303,1313,1323,1333,1343,1353,1363,1373,1385,1397,1409,1421,1433,1445,1457,1468"},{"label":"今池・新瑞橋・徳重方面","wd":"332,342,352,362,372,380,388,395,402,409,415,421,426,431,436,441,446,451,456,461,466,471,475,479,483,487,491,495,499,503,507,511,515,519,523,528,533,538,543,548,553,559,566,574,581,589,596,604,614,624,634,644,654,664,674,684,694,704,714,724,734,744,754,764,774,784,794,804,814,824,834,844,854,864,874,884,894,904,914,922,929,937,944,952,959,967,974,982,989,997,1004,1012,1019,1027,1033,1039,1045,1051,1057,1063,1069,1075,1081,1087,1093,1099,1105,1111,1117,1123,1129,1135,1141,1149,1156,1164,1171,1179,1186,1194,1201,1209,1216,1224,1231,1239,1247,1255,1264,1274,1284,1294,1304,1314,1324,1336,1348,1360,1372,1384,1396,1408,1420,1432,1443,1459","hd":"332,342,352,362,372,382,391,399,406,414,421,429,436,444,451,459,466,474,481,489,496,504,511,519,526,534,541,549,556,564,574,584,594,604,614,624,634,644,654,664,674,684,694,704,714,724,734,744,754,764,774,784,794,804,814,824,834,844,854,864,874,884,894,904,914,924,934,944,954,964,974,984,994,1004,1014,1024,1034,1044,1054,1064,1074,1084,1094,1104,1114,1124,1134,1144,1154,1164,1174,1184,1194,1204,1214,1224,1234,1244,1254,1264,1274,1284,1294,1304,1314,1324,1336,1348,1360,1372,1384,1396,1408,1420,1432,1443,1459"}]}]},{"name":"伏見","lat":35.169167,"lon":136.8975,"lines":[{"line":"東山線","dirs":[{"label":"名古屋・高畑方面","wd":"340,346,353,364,374,384,392,399,404,409,413,417,421,425,429,434,438,442,446,450,454,457,460,463,465,467,469,471,473,475,477,479,482,484,486,488,490,492,494,496,498,500,502,504,507,509,511,513,515,517,519,521,523,525,527,529,532,534,536,538,540,542,544,546,549,551,554,557,560,563,566,570,573,577,581,585,589,593,597,601,605,609,613,618,622,627,632,637,642,647,652,657,662,667,672,677,682,687,692,697,702,707,712,717,722,727,732,737,742,747,752,757,762,767,772,777,782,787,792,797,802,807,812,817,822,827,832,837,842,847,852,857,862,867,872,877,882,887,892,897,902,907,912,917,922,926,930,934,937,940,943,946,949,952,955,958,961,964,967,970,973,976,979,982,985,988,991,994,997,1000,1003,1006,1009,1012,1015,1018,1021,1024,1027,1030,1033,1036,1039,1042,1045,1048,1051,1054,1057,1060,1063,1066,1069,1072,1075,1078,1081,1084,1087,1090,1093,1096,1099,1102,1105,1108,1111,1114,1117,1120,1123,1126,1129,1132,1135,1138,1141,1144,1148,1151,1155,1159,1163,1167,1171,1175,1179,1183,1187,1191,1195,1199,1203,1207,1211,1216,1221,1226,1231,1236,1241,1246,1250,1255,1260,1265,1270,1275,1280,1285,1290,1296,1302,1308,1314,1320,1326,1333,1340,1348,1356,1365,1374,1384,1393,1403,1413,1423,1434,1444,1457","hd":"340,346,353,364,374,384,393,401,410,417,424,431,438,445,451,457,463,468,474,479,484,489,493,497,501,505,509,513,517,521,525,529,533,537,541,545,549,553,558,562,567,571,576,580,585,589,594,598,603,607,612,616,621,625,630,634,639,643,648,652,657,661,666,670,675,679,684,688,693,697,702,706,711,715,720,724,729,733,738,742,747,751,756,760,765,769,774,778,783,787,792,796,801,805,810,814,819,823,828,832,837,841,846,850,855,859,864,868,873,877,882,886,891,895,900,904,909,913,918,922,927,931,935,939,943,947,951,955,959,963,967,971,975,979,983,987,991,995,999,1003,1006,1010,1013,1017,1020,1024,1027,1031,1034,1038,1041,1045,1048,1052,1055,1059,1062,1066,1069,1073,1076,1080,1083,1087,1091,1095,1099,1103,1107,1111,1115,1119,1123,1128,1132,1137,1142,1147,1152,1157,1162,1167,1172,1177,1182,1187,1192,1198,1203,1209,1214,1220,1226,1232,1238,1244,1250,1256,1263,1270,1277,1284,1291,1299,1307,1315,1323,1331,1339,1348,1356,1365,1374,1383,1393,1403,1413,1423,1434,1444,1457"},{"label":"栄・東山公園・藤が丘方面","wd":"341,349,359,370,380,390,399,408,416,423,428,433,439,443,447,451,453,456,458,460,462,464,466,468,470,472,475,477,479,481,483,485,487,489,491,493,495,497,500,502,504,506,508,510,512,514,516,518,520,522,525,527,529,531,533,535,537,539,541,543,545,547,550,552,554,556,558,560,562,564,566,568,570,572,575,577,579,582,585,588,592,596,600,604,608,612,617,621,626,630,635,640,645,650,655,660,665,670,675,680,685,690,695,700,705,710,715,720,725,730,735,740,745,750,755,760,765,770,775,780,785,790,795,800,805,810,815,820,825,830,835,840,845,850,855,860,865,870,875,880,885,890,895,900,905,910,915,920,925,930,935,940,945,950,955,959,964,967,970,973,976,979,982,985,988,991,994,997,1000,1003,1006,1009,1012,1015,1018,1021,1024,1027,1030,1033,1036,1039,1042,1045,1048,1051,1054,1057,1060,1063,1066,1069,1072,1075,1078,1081,1084,1087,1090,1093,1096,1099,1102,1105,1108,1111,1114,1117,1120,1123,1126,1129,1132,1135,1138,1141,1144,1147,1150,1153,1156,1159,1162,1166,1169,1173,1177,1181,1185,1189,1193,1197,1202,1206,1211,1215,1220,1225,1231,1235,1240,1244,1249,1254,1259,1264,1269,1275,1280,1286,1291,1297,1302,1308,1313,1319,1325,1332,1339,1347,1355,1364,1373,1382,1391,1400,1410,1420,1430,1440,1450","hd":"341,349,359,370,380,390,399,408,417,424,430,436,442,447,453,458,463,468,473,477,481,485,489,493,497,501,505,509,513,517,521,525,529,533,537,542,546,551,555,560,564,569,573,578,582,587,591,596,600,605,609,614,618,623,627,632,636,641,645,650,654,659,663,668,672,677,681,686,690,695,699,704,708,713,717,722,726,731,735,740,744,749,753,758,762,767,771,776,780,785,789,794,798,803,807,812,816,821,825,830,834,839,843,848,852,857,861,866,870,875,879,884,888,893,897,902,906,911,915,920,924,929,933,938,942,947,951,956,960,964,968,972,976,980,984,988,992,996,1000,1004,1008,1012,1016,1020,1024,1028,1031,1035,1038,1042,1045,1049,1052,1056,1059,1063,1066,1070,1073,1077,1080,1084,1087,1091,1094,1098,1101,1105,1108,1112,1115,1119,1123,1127,1131,1135,1139,1143,1147,1151,1156,1160,1165,1170,1175,1180,1185,1190,1195,1200,1206,1212,1218,1224,1230,1236,1243,1250,1257,1265,1272,1280,1288,1296,1304,1312,1320,1328,1336,1345,1353,1362,1371,1380,1390,1400,1410,1420,1430,1440,1450"}]},{"line":"鶴舞線","dirs":[{"label":"浄心・上小田井・犬山方面","wd":"345,355,367,377,387,396,404,409,414,419,423,428,433,438,442,447,451,456,460,465,469,474,478,483,487,492,496,501,505,510,515,520,524,529,533,538,542,547,552,558,564,570,576,582,589,596,604,612,620,628,636,645,655,665,675,685,695,705,715,725,735,745,755,765,775,785,795,805,815,825,835,845,855,865,875,885,895,905,914,923,931,938,945,951,957,963,969,975,981,987,993,999,1005,1011,1017,1023,1029,1035,1041,1047,1053,1059,1065,1071,1077,1083,1089,1095,1101,1107,1113,1119,1125,1131,1137,1143,1149,1155,1161,1167,1174,1180,1187,1194,1202,1209,1217,1228,1238,1248,1258,1268,1278,1288,1298,1308,1318,1329,1341,1352,1364,1376,1389,1400,1411,1422,1438,1453,1464","hd":"345,355,369,380,390,401,412,422,430,439,447,454,462,469,477,484,492,499,507,514,522,529,537,544,552,559,567,577,587,597,607,617,627,637,646,655,665,675,685,695,705,715,725,735,745,755,765,775,785,795,805,815,825,835,845,855,865,875,885,895,905,915,925,935,945,955,965,975,985,995,1005,1015,1025,1035,1045,1055,1065,1075,1085,1095,1105,1115,1125,1135,1145,1155,1165,1175,1185,1195,1205,1215,1225,1235,1245,1255,1265,1275,1285,1295,1306,1317,1329,1340,1352,1364,1376,1389,1400,1411,1422,1438,1453,1464"},{"label":"赤池・豊田市方面","wd":"343,355,366,378,388,399,410,418,426,434,443,451,456,461,466,470,475,479,484,489,493,497,501,506,510,515,519,524,529,533,538,542,547,551,556,560,565,569,574,578,583,587,592,596,601,605,610,616,621,627,634,642,650,658,666,674,684,694,704,714,724,734,744,754,764,774,784,794,804,814,824,834,844,854,864,874,884,894,904,914,924,934,944,952,960,967,975,982,989,996,1002,1008,1014,1020,1026,1032,1038,1044,1050,1056,1062,1068,1074,1080,1086,1092,1098,1104,1110,1116,1122,1128,1134,1140,1146,1152,1158,1164,1170,1176,1182,1188,1194,1200,1207,1215,1223,1230,1238,1247,1254,1264,1274,1284,1294,1304,1314,1325,1335,1347,1359,1371,1383,1395,1406,1419,1432,1444,1454","hd":"343,355,365,377,388,399,408,418,429,439,449,459,469,477,486,494,501,509,517,524,531,540,547,555,561,569,576,584,591,599,606,614,624,634,644,654,664,674,684,694,704,714,724,734,744,754,764,774,784,794,804,814,824,834,844,854,864,874,884,894,904,914,924,934,944,954,964,974,984,994,1004,1014,1024,1034,1044,1054,1064,1074,1084,1094,1104,1114,1124,1134,1144,1154,1164,1174,1184,1194,1204,1214,1224,1234,1244,1254,1264,1274,1284,1294,1304,1314,1325,1336,1347,1359,1371,1383,1395,1406,1419,1432,1444,1454"}]}]},{"name":"栄","lat":35.169722,"lon":136.908611,"lines":[{"line":"東山線","dirs":[{"label":"名古屋・高畑方面","wd":"338,345,351,362,372,382,390,397,402,407,411,415,419,423,427,432,436,440,444,448,452,455,458,461,463,465,467,469,471,473,475,477,479,482,484,486,488,490,492,494,496,498,500,502,504,507,509,511,513,515,517,519,521,523,525,527,529,532,534,536,538,540,542,544,547,549,552,555,558,561,564,568,571,575,578,582,586,590,594,598,603,607,611,616,620,625,630,635,640,645,650,655,660,665,670,675,680,685,690,695,700,705,710,715,720,725,730,735,740,745,750,755,760,765,770,775,780,785,790,795,800,805,810,815,820,825,830,835,840,845,850,855,860,865,870,875,880,885,890,895,900,905,910,915,920,924,928,931,934,937,940,943,946,949,952,955,958,961,964,967,970,973,976,979,982,985,988,991,994,997,1000,1003,1006,1009,1012,1015,1018,1021,1024,1027,1030,1033,1036,1039,1042,1045,1048,1051,1054,1057,1060,1063,1066,1069,1072,1075,1078,1081,1084,1087,1090,1093,1096,1099,1102,1105,1108,1111,1114,1117,1120,1123,1126,1129,1132,1136,1139,1142,1145,1149,1153,1157,1161,1165,1169,1173,1177,1181,1185,1189,1193,1197,1201,1205,1209,1213,1218,1223,1228,1233,1238,1243,1248,1253,1258,1263,1268,1273,1278,1283,1288,1294,1300,1306,1312,1318,1324,1331,1338,1346,1354,1363,1372,1382,1391,1401,1411,1421,1432,1442,1456","hd":"338,345,351,362,372,382,391,399,408,415,422,429,436,443,449,455,461,466,472,477,482,487,491,495,499,503,507,511,515,519,523,527,531,535,539,543,547,551,556,560,565,569,574,578,583,587,592,596,601,605,610,614,619,623,628,632,637,641,646,650,655,659,664,668,673,677,682,686,691,695,700,704,709,713,718,722,727,731,736,740,745,749,754,758,763,767,772,776,781,785,790,794,799,803,808,812,817,821,826,830,835,839,844,848,853,857,862,866,871,875,880,884,889,893,898,902,907,911,916,920,925,929,933,937,941,945,949,953,957,961,965,969,973,977,981,985,989,993,997,1001,1004,1008,1011,1015,1018,1022,1025,1029,1032,1036,1039,1043,1046,1050,1053,1057,1060,1064,1067,1071,1074,1078,1081,1085,1089,1093,1097,1101,1105,1109,1113,1117,1121,1126,1130,1135,1140,1145,1150,1155,1160,1165,1170,1175,1180,1185,1190,1196,1201,1207,1212,1218,1224,1230,1236,1242,1248,1254,1261,1268,1275,1282,1289,1297,1305,1313,1321,1329,1337,1346,1354,1363,1372,1381,1391,1401,1411,1421,1432,1442,1456"},{"label":"東山公園・藤が丘方面","wd":"344,351,361,372,382,392,401,410,418,425,430,435,441,445,449,453,456,458,460,462,464,466,468,471,473,475,477,479,481,483,485,487,489,491,493,496,498,500,502,504,506,508,510,512,514,516,518,521,523,525,527,529,531,533,535,537,539,541,543,546,548,550,552,554,556,558,560,562,564,566,568,571,573,575,577,579,581,584,587,590,594,598,602,606,610,614,619,623,628,632,637,642,647,652,657,662,667,672,677,682,687,692,697,702,707,712,717,722,727,732,737,742,747,752,757,762,767,772,777,782,787,792,797,802,807,812,817,822,827,832,837,842,847,852,857,862,867,872,877,882,887,892,897,902,907,912,917,922,927,932,937,942,947,952,957,961,966,969,972,975,978,981,984,987,990,993,996,999,1002,1005,1008,1011,1014,1017,1020,1023,1026,1029,1032,1035,1038,1041,1044,1047,1050,1053,1056,1059,1062,1065,1068,1071,1074,1077,1080,1083,1086,1089,1092,1095,1098,1101,1104,1107,1110,1113,1116,1119,1122,1125,1128,1131,1134,1137,1140,1143,1146,1149,1152,1155,1158,1161,1164,1168,1171,1175,1179,1183,1187,1191,1195,1199,1204,1208,1213,1217,1222,1227,1233,1237,1242,1246,1251,1256,1261,1266,1271,1277,1282,1288,1293,1299,1304,1310,1315,1321,1327,1334,1341,1349,1357,1366,1375,1384,1393,1402,1412,1422,1432,1442,1456","hd":"344,351,361,372,382,392,401,410,419,426,432,438,444,450,455,460,465,470,475,479,483,487,491,495,499,503,507,511,515,519,523,527,531,535,539,544,548,553,557,562,566,571,575,580,584,589,593,598,602,607,611,616,620,625,629,634,638,643,647,652,656,661,665,670,674,679,683,688,692,697,701,706,710,715,719,724,728,733,737,742,746,751,755,760,764,769,773,778,782,787,791,796,800,805,809,814,818,823,827,832,836,841,845,850,854,859,863,868,872,877,881,886,890,895,899,904,908,913,917,922,926,931,935,940,944,949,953,958,962,966,970,974,978,982,986,990,994,998,1002,1006,1010,1014,1018,1022,1026,1030,1033,1037,1040,1044,1047,1051,1054,1058,1061,1065,1068,1072,1075,1079,1082,1086,1089,1093,1096,1100,1103,1107,1110,1114,1117,1121,1125,1129,1133,1137,1141,1145,1149,1153,1158,1162,1167,1172,1177,1182,1187,1192,1197,1202,1208,1214,1220,1226,1232,1238,1245,1252,1259,1267,1274,1282,1290,1298,1306,1314,1322,1330,1338,1347,1355,1364,1373,1382,1392,1402,1412,1422,1432,1442,1456"}]},{"line":"名城線・名港線","dirs":[{"label":"名古屋城・大曽根方面[右回り]","wd":"338,352,362,378,390,402,412,422,430,434,438,441,444,447,450,453,457,461,464,468,472,475,478,481,484,487,490,493,496,498,501,504,507,510,513,516,519,522,525,528,532,535,538,542,545,548,551,554,558,562,566,570,574,578,582,586,590,594,599,604,609,614,619,624,629,634,639,645,649,654,659,664,669,674,679,684,689,694,699,705,709,714,719,724,729,734,739,744,749,754,759,764,769,774,779,784,789,794,799,804,809,814,819,824,829,834,839,845,849,854,859,864,869,874,879,884,889,894,899,905,909,914,919,924,929,933,939,942,946,950,954,959,964,968,972,975,979,982,986,989,993,996,1000,1003,1007,1010,1014,1017,1021,1024,1028,1031,1035,1038,1042,1045,1049,1052,1056,1059,1063,1066,1070,1073,1077,1080,1084,1087,1091,1094,1098,1101,1105,1108,1112,1115,1119,1122,1126,1129,1133,1136,1140,1143,1147,1150,1154,1157,1161,1164,1168,1171,1175,1178,1182,1185,1189,1192,1196,1199,1203,1206,1210,1213,1217,1220,1224,1227,1231,1234,1238,1241,1245,1248,1252,1256,1260,1263,1266,1273,1276,1281,1287,1292,1301,1308,1313,1321,1326,1332,1342,1352,1362,1372,1382,1392,1402,1412,1422,1432,1444,1454","hd":"339,352,364,378,390,402,412,420,427,432,440,447,452,457,462,467,472,477,482,487,492,497,502,507,512,517,522,527,532,537,542,547,552,557,562,567,572,577,582,587,592,597,602,607,612,617,622,627,632,637,642,647,652,657,662,667,672,677,682,686,692,698,702,707,712,717,722,727,732,737,742,747,752,757,762,767,772,777,782,787,792,797,802,807,812,817,822,827,832,837,842,847,852,857,862,867,872,877,882,887,892,898,902,907,912,917,922,927,932,937,942,947,952,957,962,967,972,977,982,987,992,997,1002,1007,1012,1017,1022,1027,1032,1037,1042,1047,1052,1057,1062,1067,1072,1077,1082,1087,1092,1097,1102,1107,1112,1117,1122,1127,1132,1137,1142,1147,1152,1157,1162,1167,1172,1177,1182,1187,1192,1197,1202,1207,1212,1217,1222,1227,1232,1237,1242,1247,1252,1257,1262,1267,1272,1282,1292,1302,1312,1322,1332,1342,1352,1362,1372,1382,1392,1402,1412,1422,1432,1444,1454"},{"label":"金山・新瑞橋・名古屋港方面[左回り]","wd":"344,356,370,382,389,396,404,410,417,423,427,430,434,438,442,445,449,452,456,459,463,467,470,473,477,480,484,487,490,493,496,499,502,505,508,512,515,519,522,525,528,531,534,538,541,545,549,553,558,562,565,569,572,576,580,584,588,593,597,601,604,609,613,619,623,628,633,638,643,648,653,659,664,668,673,679,683,688,693,698,703,708,713,718,723,728,733,738,743,748,753,758,763,768,773,778,783,788,793,798,803,808,813,819,823,828,833,838,843,848,853,859,863,868,873,879,883,888,893,898,903,908,913,918,923,927,931,935,939,943,947,951,955,959,962,966,969,973,976,980,983,987,990,994,997,1001,1004,1008,1011,1015,1018,1022,1025,1029,1032,1036,1039,1043,1046,1050,1053,1057,1060,1064,1067,1071,1074,1078,1081,1085,1088,1092,1095,1099,1102,1106,1109,1113,1116,1120,1123,1127,1130,1134,1137,1141,1144,1148,1151,1155,1158,1162,1165,1169,1172,1176,1179,1183,1186,1190,1193,1197,1200,1204,1207,1211,1214,1218,1221,1225,1228,1232,1237,1241,1244,1247,1253,1257,1262,1267,1271,1275,1281,1288,1297,1307,1317,1327,1337,1347,1357,1367,1377,1387,1397,1409,1422,1442,1450","hd":"345,356,370,383,395,405,417,426,432,437,442,447,452,457,462,467,472,477,482,487,492,497,502,507,512,517,522,527,532,537,542,547,552,557,562,567,572,577,582,587,592,597,602,607,612,617,622,627,632,637,642,647,653,657,662,667,672,677,682,687,692,697,702,707,712,717,722,727,732,737,742,747,752,757,762,767,772,777,782,787,792,797,802,807,812,817,822,827,832,837,842,847,853,857,862,867,872,877,882,887,892,897,902,907,912,917,922,927,932,937,942,947,952,957,962,967,972,977,982,987,992,997,1002,1007,1012,1017,1022,1027,1032,1037,1042,1047,1052,1057,1062,1067,1072,1077,1082,1087,1092,1097,1102,1107,1112,1117,1122,1127,1132,1137,1142,1147,1152,1157,1162,1167,1172,1177,1182,1187,1192,1197,1202,1207,1212,1217,1222,1227,1232,1237,1242,1247,1252,1257,1262,1267,1272,1277,1287,1297,1307,1317,1327,1337,1347,1357,1367,1377,1387,1397,1409,1422,1442,1450"}]}]},{"name":"久屋大通","lat":35.173611,"lon":136.908333,"lines":[{"line":"名城線・名港線","dirs":[{"label":"名古屋城・大曽根・本山方面[右回り]","wd":"340,354,364,380,392,404,414,424,432,436,440,443,446,449,452,455,459,463,466,470,474,477,480,483,486,489,492,495,497,500,503,506,509,512,515,517,521,524,527,530,534,537,540,544,547,550,553,556,560,564,568,572,576,580,584,588,592,596,601,606,611,616,621,626,631,636,641,647,651,656,661,666,671,676,681,686,691,696,701,707,711,716,721,726,731,736,741,746,751,756,761,766,771,776,781,786,791,796,801,806,811,816,821,826,831,836,841,847,851,856,861,866,871,876,881,886,891,896,901,907,911,916,921,926,931,935,941,944,948,952,956,961,966,970,974,977,981,984,988,991,995,998,1002,1005,1009,1012,1016,1019,1023,1026,1030,1033,1037,1040,1044,1047,1051,1054,1058,1061,1065,1068,1072,1075,1079,1082,1086,1089,1093,1096,1100,1103,1107,1110,1114,1117,1121,1124,1128,1131,1135,1138,1142,1145,1149,1152,1156,1159,1163,1166,1170,1173,1177,1180,1184,1187,1191,1194,1198,1201,1205,1208,1212,1215,1219,1222,1226,1229,1233,1236,1240,1243,1247,1250,1254,1258,1262,1265,1268,1275,1278,1283,1289,1294,1303,1310,1315,1323,1328,1334,1344,1354,1364,1374,1384,1394,1404,1414,1424,1434,1445,1456","hd":"340,354,366,380,392,403,414,422,429,434,442,449,454,459,464,469,474,479,484,489,494,499,504,509,514,519,524,529,534,539,544,549,554,559,564,569,574,579,584,589,594,599,604,609,614,619,624,629,634,639,644,649,654,659,664,669,674,679,684,688,694,700,704,709,714,719,724,729,734,739,744,749,754,759,764,769,774,779,784,789,794,799,804,809,814,819,824,829,834,839,844,849,854,859,864,869,874,879,884,889,894,900,904,909,914,919,924,929,934,939,944,949,954,959,964,969,974,979,984,989,994,999,1004,1009,1014,1019,1024,1029,1034,1039,1044,1049,1054,1059,1064,1069,1074,1079,1084,1089,1094,1099,1104,1109,1114,1119,1124,1129,1134,1139,1144,1149,1154,1159,1164,1169,1174,1179,1184,1189,1194,1199,1204,1209,1214,1219,1224,1229,1234,1239,1244,1249,1254,1259,1264,1269,1274,1284,1294,1304,1314,1324,1334,1344,1354,1364,1374,1384,1394,1404,1414,1424,1434,1445,1456"},{"label":"栄・金山・新瑞橋・名古屋港方面[左回り]","wd":"342,354,368,380,387,394,402,408,415,421,425,428,432,436,440,443,447,450,454,457,461,465,468,471,475,478,482,485,488,491,494,497,500,503,506,510,513,517,520,523,526,529,532,536,539,543,547,551,556,560,563,567,570,574,578,582,586,591,595,599,602,607,611,617,621,626,631,636,641,646,651,657,662,666,671,677,681,686,691,696,701,706,711,716,721,726,731,736,741,746,751,756,761,766,771,776,781,786,791,796,801,806,811,817,821,826,831,836,841,846,851,857,861,866,871,877,881,886,891,896,901,906,911,916,921,925,929,933,937,941,945,949,953,957,960,964,967,971,974,978,981,985,988,992,995,999,1002,1006,1009,1013,1016,1020,1023,1027,1030,1034,1037,1041,1044,1048,1051,1055,1058,1062,1065,1069,1072,1076,1079,1083,1086,1090,1093,1097,1100,1104,1107,1111,1114,1118,1121,1125,1128,1132,1135,1139,1142,1146,1149,1153,1156,1160,1163,1167,1170,1174,1177,1181,1184,1188,1191,1195,1198,1202,1205,1209,1212,1216,1219,1223,1226,1230,1235,1239,1242,1245,1251,1255,1260,1265,1269,1273,1279,1286,1295,1305,1315,1325,1335,1345,1355,1365,1375,1385,1395,1406,1420,1440,1447","hd":"342,354,368,381,393,403,415,425,430,435,440,445,450,455,460,465,470,475,480,485,490,495,500,505,510,515,520,525,530,535,540,545,550,555,560,565,570,575,580,585,590,595,600,605,610,615,620,625,630,635,640,645,651,655,660,665,670,675,680,685,690,695,700,705,710,715,720,725,730,735,740,745,750,755,760,765,770,775,780,785,790,795,800,805,810,815,820,825,830,835,840,845,851,855,860,865,870,875,880,885,890,895,900,905,910,915,920,925,930,935,940,945,950,955,960,965,970,975,980,985,990,995,1000,1005,1010,1015,1020,1025,1030,1035,1040,1045,1050,1055,1060,1065,1070,1075,1080,1085,1090,1095,1100,1105,1110,1115,1120,1125,1130,1135,1140,1145,1150,1155,1160,1165,1170,1175,1180,1185,1190,1195,1200,1205,1210,1215,1220,1225,1230,1235,1240,1245,1250,1255,1260,1265,1270,1275,1285,1295,1305,1315,1325,1335,1345,1355,1365,1375,1385,1395,1406,1420,1440,1447"}]},{"line":"桜通線","dirs":[{"label":"名古屋・太閤通方面","wd":"335,351,362,372,382,392,401,411,416,420,425,430,436,442,448,454,459,464,469,473,477,481,485,489,493,497,501,505,509,514,519,524,529,534,539,544,549,554,559,564,569,574,578,583,588,593,599,605,612,620,627,637,647,657,667,677,687,697,707,717,727,737,747,757,767,777,787,797,807,817,827,837,847,857,867,877,887,897,907,917,927,937,947,957,962,967,975,982,990,997,1005,1012,1020,1027,1035,1041,1047,1053,1059,1065,1071,1077,1083,1089,1095,1101,1107,1113,1119,1125,1131,1137,1143,1149,1155,1161,1167,1173,1179,1185,1192,1200,1208,1216,1224,1232,1240,1248,1256,1264,1272,1280,1288,1297,1307,1317,1327,1337,1347,1357,1367,1379,1391,1403,1415,1427,1439,1451,1463","hd":"335,351,362,372,382,392,396,401,411,420,429,436,444,451,459,466,474,481,489,496,504,511,519,526,534,541,549,556,564,571,579,587,597,602,607,617,627,637,647,657,667,677,687,697,707,717,727,737,747,757,767,777,787,797,807,817,827,837,847,857,867,877,887,897,907,917,927,937,947,957,967,977,987,997,1007,1017,1027,1037,1047,1057,1067,1077,1087,1097,1107,1117,1127,1137,1147,1157,1167,1177,1187,1197,1207,1217,1227,1237,1247,1257,1267,1277,1287,1297,1307,1317,1327,1337,1347,1357,1367,1379,1391,1403,1415,1427,1439,1451,1463"},{"label":"今池・新瑞橋・徳重方面","wd":"336,347,357,367,377,385,393,400,407,414,420,426,432,437,442,447,452,457,462,467,472,477,481,485,489,493,497,501,505,509,513,517,521,525,529,534,539,543,548,553,558,564,571,579,586,594,601,609,619,629,639,649,659,669,679,689,699,709,719,729,739,749,759,769,779,789,799,809,819,829,839,849,859,869,879,889,899,909,919,927,934,942,949,957,964,972,979,987,994,1002,1009,1017,1024,1032,1038,1044,1050,1056,1062,1068,1074,1080,1086,1092,1098,1104,1110,1116,1122,1128,1134,1140,1146,1154,1161,1169,1176,1184,1191,1199,1206,1214,1221,1229,1236,1244,1252,1260,1269,1279,1289,1299,1309,1319,1329,1341,1353,1365,1377,1389,1401,1413,1425,1436,1448,1464","hd":"336,347,357,367,377,387,396,404,411,419,426,434,441,449,456,464,471,479,486,494,501,509,516,524,531,539,546,554,561,569,579,589,599,609,619,629,639,649,659,669,679,689,699,709,719,729,739,749,759,769,779,789,799,809,819,829,839,849,859,869,879,889,899,909,919,929,939,949,959,969,979,989,999,1009,1019,1029,1039,1049,1059,1069,1079,1089,1099,1109,1119,1129,1139,1149,1159,1169,1179,1189,1199,1209,1219,1229,1239,1249,1259,1269,1279,1289,1299,1309,1319,1329,1341,1353,1365,1377,1389,1401,1413,1425,1436,1448,1464"}]}]},{"name":"矢場町","lat":35.163611,"lon":136.908889,"lines":[{"line":"名城線・名港線","dirs":[{"label":"栄・大曽根方面[右回り]","wd":"336,350,360,376,388,400,410,420,428,432,436,439,442,445,448,451,455,459,462,466,470,473,476,479,482,485,488,491,494,496,499,502,505,508,511,514,517,520,523,526,530,533,536,540,543,546,549,552,556,560,564,568,572,576,580,584,588,592,597,602,607,612,617,622,627,632,637,643,647,652,657,662,667,672,677,682,687,692,697,703,707,712,717,722,727,732,737,742,747,752,757,762,767,772,777,782,787,792,797,802,807,812,817,822,827,832,837,843,847,852,857,862,867,872,877,882,887,892,897,903,907,912,917,922,927,931,937,940,944,948,952,957,962,966,970,973,977,980,984,987,991,994,998,1001,1005,1008,1012,1015,1019,1022,1026,1029,1033,1036,1040,1043,1047,1050,1054,1057,1061,1064,1068,1071,1075,1078,1082,1085,1089,1092,1096,1099,1103,1106,1110,1113,1117,1120,1124,1127,1131,1134,1138,1141,1145,1148,1152,1155,1159,1162,1166,1169,1173,1176,1180,1183,1187,1190,1194,1197,1201,1204,1208,1211,1215,1218,1222,1225,1229,1232,1236,1239,1243,1246,1250,1254,1258,1261,1264,1271,1274,1279,1285,1290,1299,1306,1311,1319,1324,1330,1340,1350,1360,1370,1380,1390,1400,1410,1420,1430,1440,1450","hd":"336,350,360,376,388,398,410,418,425,430,438,445,450,455,460,465,470,475,480,485,490,495,500,505,510,515,520,525,530,535,540,545,550,555,560,565,570,575,580,585,590,595,600,605,610,615,620,625,630,635,640,645,650,655,660,665,670,675,680,684,690,696,700,705,710,715,720,725,730,735,740,745,750,755,760,765,770,775,780,785,790,795,800,805,810,815,820,825,830,835,840,845,850,855,860,865,870,875,880,885,890,896,900,905,910,915,920,925,930,935,940,945,950,955,960,965,970,975,980,985,990,995,1000,1005,1010,1015,1020,1025,1030,1035,1040,1045,1050,1055,1060,1065,1070,1075,1080,1085,1090,1095,1100,1105,1110,1115,1120,1125,1130,1135,1140,1145,1150,1155,1160,1165,1170,1175,1180,1185,1190,1195,1200,1205,1210,1215,1220,1225,1230,1235,1240,1245,1250,1255,1260,1265,1270,1280,1290,1300,1310,1320,1330,1340,1350,1360,1370,1380,1390,1400,1410,1420,1430,1440,1450"},{"label":"金山・新瑞橋・名古屋港方面[左回り]","wd":"346,357,371,384,391,398,405,412,418,424,428,432,436,439,443,447,450,454,457,461,465,468,471,475,478,482,485,488,491,494,497,500,503,506,510,513,517,520,523,527,530,533,536,539,543,546,550,555,560,563,567,570,573,577,581,585,590,595,599,602,606,611,615,621,625,630,635,640,645,650,655,661,665,670,675,681,685,690,695,700,705,710,715,720,725,730,735,740,745,750,755,760,765,770,775,780,785,790,795,800,805,810,815,821,825,830,835,840,845,850,855,861,865,870,875,881,885,890,895,900,905,910,915,920,924,928,932,936,940,944,948,952,956,960,964,967,971,974,978,981,985,988,992,995,999,1002,1006,1009,1013,1016,1020,1023,1027,1030,1034,1037,1041,1044,1048,1051,1055,1058,1062,1065,1069,1072,1076,1079,1083,1086,1090,1093,1097,1100,1104,1107,1111,1114,1118,1121,1125,1128,1132,1135,1139,1142,1146,1149,1153,1156,1160,1163,1167,1170,1174,1177,1181,1184,1188,1191,1195,1198,1202,1205,1209,1212,1216,1219,1223,1226,1230,1234,1238,1242,1245,1249,1254,1258,1263,1269,1273,1277,1283,1290,1299,1309,1319,1329,1339,1349,1359,1369,1379,1389,1399,1410,1423,1444,1452","hd":"346,357,372,384,396,406,419,428,433,439,444,449,454,459,464,469,474,479,484,489,494,499,504,509,514,519,524,529,534,539,544,549,554,559,564,569,574,579,584,589,594,599,604,609,614,619,624,629,634,639,644,649,655,659,664,669,674,679,684,689,694,699,704,709,714,719,724,729,734,739,744,749,754,759,764,769,774,779,784,789,794,799,804,809,814,819,824,829,834,839,844,849,855,859,864,869,874,879,884,889,894,899,904,909,914,919,924,929,934,939,944,949,954,959,964,969,974,979,984,989,994,999,1004,1009,1014,1019,1024,1029,1034,1039,1044,1049,1054,1059,1064,1069,1074,1079,1084,1089,1094,1099,1104,1109,1114,1119,1124,1129,1134,1139,1144,1149,1154,1159,1164,1169,1174,1179,1184,1189,1194,1199,1204,1209,1214,1219,1224,1229,1234,1239,1244,1249,1254,1259,1264,1269,1274,1279,1289,1299,1309,1319,1329,1339,1349,1359,1369,1379,1389,1399,1410,1423,1444,1452"}]}]},{"name":"塩釜口","lat":35.132472,"lon":136.977694,"lines":[{"line":"鶴舞線","dirs":[{"label":"伏見・上小田井・犬山方面","wd":"337,349,359,367,377,385,390,395,399,404,408,413,418,423,427,432,436,441,445,450,454,459,463,468,472,477,481,486,490,495,500,505,509,514,518,523,527,533,538,544,550,556,563,569,577,584,592,600,608,616,625,635,645,655,665,675,685,695,705,715,725,735,745,755,765,775,785,795,805,815,825,835,845,855,865,875,885,894,903,911,919,926,932,938,944,950,956,962,968,974,980,986,992,998,1004,1010,1016,1022,1028,1034,1040,1046,1052,1058,1064,1070,1076,1082,1088,1094,1100,1106,1112,1118,1124,1130,1136,1142,1148,1154,1161,1167,1175,1182,1190,1198,1208,1218,1228,1238,1248,1258,1268,1278,1288,1298,1310,1321,1333,1344,1357,1370,1381,1392,1404,1420,1435,1446","hd":"337,349,360,371,382,392,402,411,419,427,435,442,450,457,465,472,480,487,495,502,510,517,525,532,540,548,558,568,578,588,598,608,618,627,636,645,655,665,675,685,695,705,715,725,735,745,755,765,775,785,795,805,815,825,835,845,855,865,875,885,895,905,915,925,935,945,955,965,975,985,995,1005,1015,1025,1035,1045,1055,1065,1075,1085,1095,1105,1115,1125,1135,1145,1155,1165,1175,1185,1195,1205,1215,1225,1235,1245,1255,1265,1275,1286,1298,1310,1320,1333,1344,1357,1370,1380,1392,1404,1420,1435,1446"},{"label":"赤池・豊田市方面","wd":"361,373,385,397,407,418,429,437,445,454,463,470,475,480,485,489,494,499,504,508,512,516,521,525,530,534,539,543,548,553,557,562,566,571,575,580,584,589,594,598,602,607,611,616,620,625,630,635,641,646,654,662,670,678,686,693,703,713,723,733,743,753,763,773,783,793,803,813,823,833,843,853,863,873,883,893,903,913,923,933,943,953,963,972,979,987,994,1002,1009,1016,1022,1028,1034,1040,1046,1052,1058,1064,1070,1076,1082,1088,1094,1100,1106,1112,1118,1124,1130,1136,1142,1148,1154,1160,1166,1172,1178,1184,1190,1196,1202,1208,1214,1220,1227,1235,1243,1250,1258,1266,1274,1283,1293,1303,1313,1323,1333,1344,1355,1367,1379,1391,1402,1414,1425,1438,1451,1462","hd":"361,373,384,396,407,418,427,437,448,458,468,478,488,496,505,514,521,529,536,544,551,559,567,574,581,588,596,603,611,618,626,633,643,653,663,673,683,693,703,713,723,733,743,753,763,773,783,793,803,813,823,833,843,853,863,873,883,893,903,913,923,933,943,953,963,973,983,993,1003,1013,1023,1033,1043,1053,1063,1073,1083,1093,1103,1113,1123,1133,1143,1153,1163,1173,1183,1193,1203,1213,1223,1233,1243,1253,1263,1273,1283,1293,1303,1313,1323,1333,1344,1356,1367,1379,1391,1402,1414,1425,1438,1451,1462"}]}]},{"name":"八事","lat":35.136667,"lon":136.964167,"lines":[{"line":"名城線・名港線","dirs":[{"label":"新瑞橋・金山方面[右回り]","wd":"334,351,363,374,385,394,402,410,416,423,430,437,444,451,457,463,468,474,479,485,491,498,504,511,517,524,530,539,546,554,562,572,581,591,602,612,622,632,642,652,662,672,682,692,702,712,722,732,742,752,762,772,782,792,802,812,822,832,842,852,862,872,881,891,901,911,921,931,941,951,958,965,972,979,986,993,1000,1007,1014,1021,1028,1035,1042,1049,1056,1063,1070,1077,1084,1091,1098,1105,1112,1119,1126,1133,1140,1147,1154,1161,1168,1175,1182,1189,1196,1203,1210,1217,1225,1232,1239,1245,1253,1259,1265,1274,1280,1285,1293,1299,1305,1315,1325,1335,1345,1355,1365,1375,1385,1395,1405,1415,1425,1440,1455","hd":"334,351,363,372,385,399,413,425,435,445,455,465,475,485,495,505,515,525,535,545,555,565,575,585,595,605,615,625,635,645,655,665,675,685,695,705,715,725,735,745,755,765,775,785,795,805,815,825,835,845,855,865,875,885,895,905,915,925,935,945,955,965,975,985,995,1005,1015,1025,1035,1045,1055,1065,1075,1085,1095,1105,1115,1125,1135,1145,1155,1165,1175,1185,1195,1205,1215,1225,1235,1245,1255,1265,1275,1285,1295,1305,1315,1325,1335,1345,1355,1365,1375,1385,1395,1405,1415,1425,1440,1455"},{"label":"本山・大曽根方面[左回り]","wd":"337,350,371,383,398,409,416,423,431,437,444,450,457,465,472,479,486,494,500,507,514,521,526,532,539,546,553,559,565,572,580,589,596,604,611,621,631,640,650,660,670,680,691,700,710,720,730,740,750,760,770,780,790,800,810,820,830,840,850,860,870,880,890,900,910,920,931,940,950,958,966,974,982,989,996,1003,1010,1017,1024,1031,1038,1045,1052,1059,1066,1073,1080,1087,1094,1101,1108,1115,1122,1129,1136,1143,1150,1157,1164,1171,1178,1185,1192,1199,1207,1214,1220,1228,1234,1241,1248,1255,1264,1274,1284,1294,1303,1308,1315,1324,1334,1344,1354,1364,1374,1387,1394,1405,1415,1424,1437,1453","hd":"337,350,372,383,398,410,423,433,444,453,464,474,484,494,504,514,524,534,544,554,564,574,584,594,604,614,624,634,644,654,664,674,684,694,704,714,724,734,744,754,764,774,784,794,804,814,824,834,844,854,864,874,884,894,904,914,924,934,944,954,964,974,984,994,1004,1014,1024,1034,1044,1054,1064,1074,1084,1094,1104,1114,1124,1134,1144,1154,1164,1174,1184,1194,1204,1214,1224,1234,1244,1254,1264,1274,1284,1294,1304,1314,1324,1334,1344,1354,1364,1374,1386,1394,1405,1415,1424,1437,1453"}]},{"line":"鶴舞線","dirs":[{"label":"伏見・上小田井・犬山方面","wd":"330,340,352,362,370,379,387,392,397,402,406,411,416,421,425,430,434,439,443,448,452,457,461,466,470,475,479,484,488,493,498,503,507,512,516,521,525,530,535,541,547,553,559,565,572,579,587,595,603,611,619,628,638,648,658,668,678,688,698,708,718,728,738,748,758,768,778,788,798,808,818,828,838,848,858,868,878,888,897,906,914,921,928,934,940,946,952,958,964,970,976,982,988,994,1000,1006,1012,1018,1024,1030,1036,1042,1048,1054,1060,1066,1072,1078,1084,1090,1096,1102,1108,1114,1120,1126,1132,1138,1144,1150,1157,1163,1170,1177,1185,1192,1200,1211,1221,1231,1241,1251,1261,1271,1281,1291,1301,1312,1324,1335,1347,1359,1372,1383,1394,1406,1423,1438,1448","hd":"330,340,352,363,373,384,395,405,413,422,430,437,445,452,460,467,475,482,490,497,505,512,520,527,535,542,550,560,570,580,590,600,610,620,629,638,648,658,668,678,688,698,708,718,728,738,748,758,768,778,788,798,808,818,828,838,848,858,868,878,888,898,908,918,928,938,948,958,968,978,988,998,1008,1018,1028,1038,1048,1058,1068,1078,1088,1098,1108,1118,1128,1138,1148,1158,1168,1178,1188,1198,1208,1218,1228,1238,1248,1258,1268,1278,1289,1300,1312,1323,1335,1347,1359,1372,1383,1394,1406,1423,1438,1448"},{"label":"赤池・豊田市方面","wd":"358,371,383,394,405,416,426,434,443,451,460,468,473,478,483,487,492,496,501,506,510,514,518,523,527,532,536,541,546,550,555,559,564,568,573,577,582,586,591,595,600,604,609,613,618,622,627,633,638,644,651,659,667,675,683,691,701,711,721,731,741,751,761,771,781,791,801,811,821,831,841,851,861,871,881,891,901,911,921,931,941,951,961,969,977,984,992,999,1006,1013,1019,1025,1031,1037,1043,1049,1055,1061,1067,1073,1079,1085,1091,1097,1103,1109,1115,1121,1127,1133,1139,1145,1151,1157,1163,1169,1175,1181,1187,1193,1199,1205,1211,1217,1224,1232,1240,1247,1255,1264,1271,1281,1291,1301,1311,1321,1331,1342,1352,1364,1376,1388,1400,1411,1423,1436,1449,1459","hd":"358,371,382,393,405,415,425,435,445,455,465,475,485,494,502,511,518,526,534,541,548,557,564,572,578,586,593,601,608,616,623,631,641,651,661,671,681,691,701,711,721,731,741,751,761,771,781,791,801,811,821,831,841,851,861,871,881,891,901,911,921,931,941,951,961,971,981,991,1001,1011,1021,1031,1041,1051,1061,1071,1081,1091,1101,1111,1121,1131,1141,1151,1161,1171,1181,1191,1201,1211,1221,1231,1241,1251,1261,1271,1281,1291,1301,1311,1321,1331,1342,1353,1364,1376,1388,1400,1411,1423,1436,1449,1459"}]}]}];
+  var JP_HOLIDAYS = ["2026-01-01", "2026-01-12", "2026-02-11", "2026-02-23", "2026-03-20", "2026-04-29", "2026-05-03", "2026-05-04", "2026-05-05", "2026-05-06", "2026-07-20", "2026-08-11", "2026-09-21", "2026-09-22", "2026-09-23", "2026-10-12", "2026-11-03", "2026-11-23", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03", "2027-01-11", "2027-02-11", "2027-02-23", "2027-03-21", "2027-03-22", "2027-04-29", "2027-05-03", "2027-05-04", "2027-05-05", "2027-07-19", "2027-08-11", "2027-08-13", "2027-08-14", "2027-08-15", "2027-09-20", "2027-09-23", "2027-10-11", "2027-11-03", "2027-11-23"];
+</script>
+<script>
+  // ===== Live clock (device time) =====
+  (function(){
+    var timeEl = document.getElementById('clockTime');
+    var secEl = document.getElementById('clockSec');
+    var dateEl = document.getElementById('clockDate');
+    var days = ['日','月','火','水','木','金','土'];
+    function pad(n){ return (n < 10 ? '0' : '') + n; }
+    function tick(){
+      var d = new Date();
+      timeEl.textContent = pad(d.getHours()) + ':' + pad(d.getMinutes());
+      secEl.textContent = ':' + pad(d.getSeconds());
+      dateEl.textContent = d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日（' + days[d.getDay()] + '曜日）';
+    }
+    tick();
+    setInterval(tick, 1000);
+  })();
+
+  // ===== Battery (Battery API) =====
+  (function(){
+    var levelEl = document.getElementById('batteryLevel');
+    var stateEl = document.getElementById('batteryState');
+    var barEl = document.getElementById('batteryBar');
+    function unavailable(){
+      levelEl.textContent = 'バッテリー取得不可';
+      stateEl.textContent = 'このブラウザ・環境ではBattery APIが使えません';
+      barEl.style.width = '0%';
+      var p0 = document.getElementById('batteryPace');
+      if (p0) p0.textContent = '';
+    }
+    if (!navigator.getBattery) { unavailable(); return; }
+    navigator.getBattery().then(function(battery){
+      var paceEl = document.getElementById('batteryPace');
+      var baseTime = Date.now();
+      var baseLevel = battery.level;
+      function fmtHours(h){
+        if (h >= 10) return String(Math.round(h));
+        return String(Math.round(h * 10) / 10);
+      }
+      function update(){
+        var pct = Math.round(battery.level * 100);
+        levelEl.textContent = pct + '%';
+        barEl.style.width = pct + '%';
+        barEl.style.background = pct <= 20 ? 'var(--bad)' : 'var(--good)';
+        if (battery.charging) {
+          stateEl.textContent = battery.level >= 1 ? '充電完了（接続中）' : '充電中';
+          if (paceEl) paceEl.textContent = '充電中';
+          baseTime = Date.now();
+          baseLevel = battery.level;
+          return;
+        }
+        stateEl.textContent = 'バッテリー駆動中';
+        if (!paceEl) return;
+        if (battery.level > baseLevel) { baseTime = Date.now(); baseLevel = battery.level; }
+        var elapsedH = (Date.now() - baseTime) / 3600000;
+        var drop = baseLevel - battery.level;
+        if (elapsedH >= 10 / 60 && drop >= 0.01) {
+          var rate = drop / elapsedH;
+          if (rate > 0) {
+            paceEl.textContent = 'このペースで あと約' + fmtHours(battery.level / rate) + '時間';
+            return;
+          }
+        }
+        paceEl.textContent = '消費ペース計測中';
+      }
+      update();
+      battery.addEventListener('levelchange', update);
+      battery.addEventListener('chargingchange', update);
+      setInterval(update, 60000);
+    }).catch(unavailable);
+  })();
+
+  // ===== Weather + nearest station (Geolocation) =====
+  (function(){
+    var wMain = document.getElementById('weatherMain');
+    var wSub = document.getElementById('weatherSub');
+    var wIcon = document.getElementById('weatherIcon');
+    var wPrecip = document.getElementById('weatherPrecip');
+    var wHourly = document.getElementById('weatherHourly');
+    var sMain = document.getElementById('stationMain');
+    var sSub = document.getElementById('stationSub');
+    var sLinks = document.getElementById('stationLinks');
+    var sCount = document.getElementById('stationCount');
+    var wNote = document.getElementById('weatherGeoNote');
+    var sNote = document.getElementById('stationGeoNote');
+
+    // 位置情報エラーの種別（GeolocationPositionError.code）
+    var GEO_ERROR_MSGS = {
+      1: '位置情報が許可されていません',
+      2: '現在地を特定できませんでした',
+      3: '位置情報の取得がタイムアウトしました'
+    };
+    function geoErrorText(err){
+      var code = (err && typeof err.code === 'number') ? err.code : 0;
+      var msg = GEO_ERROR_MSGS[code] || '位置情報の取得に失敗しました';
+      return '位置情報エラー（code ' + code + '）：' + msg;
+    }
+    function showGeoNote(text){
+      if (wNote) { wNote.textContent = text; wNote.hidden = false; }
+      if (sNote) { sNote.textContent = text; sNote.hidden = false; }
+    }
+
+    // 位置情報チェーンの診断表示（天気カード隅の小さな1行）
+    var locEl = document.getElementById('locStatus');
+    function setLocStatus(text){ if (locEl) locEl.textContent = text; }
+    // 「位置情報を更新」ボタン：取得中は二重押しを防ぎ、終わったら表示を戻す
+    var locBtn = document.getElementById('locRefreshBtn');
+    var locBusy = false;
+    var locBusySince = 0;
+    var locSeq = 0;          // 取得試行の世代番号（古い試行のコールバックを無効化する）
+    var locWatchdog = null;  // コールバックが返らない環境でもボタンを固まらせない見張りタイマー
+    function setLocBusy(busy){
+      locBusy = !!busy;
+      if (locBusy) locBusySince = Date.now();
+      if (!locBtn) return;
+      locBtn.disabled = locBusy;
+      locBtn.textContent = locBusy ? '取得中…' : '位置情報を更新';
+      locBtn.setAttribute('aria-busy', locBusy ? 'true' : 'false');
+    }
+    function finishLocRefresh(){
+      if (locWatchdog) { clearTimeout(locWatchdog); locWatchdog = null; }
+      if (!locBusy) { setLocBusy(false); return; }
+      // 許可拒否などで取得が一瞬で終わっても「取得中…」が見えるよう、最低800msは表示を保つ
+      var remain = 800 - (Date.now() - locBusySince);
+      if (remain > 0) {
+        var seqAtFinish = locSeq;
+        setTimeout(function(){ if (seqAtFinish === locSeq) setLocBusy(false); }, remain);
+      } else {
+        setLocBusy(false);
+      }
+    }
+    // 見張りタイマーを張り直す。アプリ連携のポーリング待ち中は失敗扱いにせず延長する
+    function armLocWatchdog(delay){
+      if (locWatchdog) { clearTimeout(locWatchdog); locWatchdog = null; }
+      var seqAtArm = locSeq;
+      locWatchdog = setTimeout(function(){
+        locWatchdog = null;
+        if (seqAtArm !== locSeq || nativeLocationUsed) return;
+        if (nativePollTimer) { armLocWatchdog(20000); return; }
+        onGeoFailFinal({ code: 3 });
+      }, delay);
+    }
+    function fmtClockTime(d){
+      function p(n){ return (n < 10 ? '0' : '') + n; }
+      return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+    }
+    // アプリが返す状態文字列（getStatus() があればその内容をそのまま返す）
+    function appStatusText(){
+      try {
+        if (window.AndroidLocation && typeof window.AndroidLocation.getStatus === 'function') {
+          var s = window.AndroidLocation.getStatus();
+          if (s !== null && s !== undefined && String(s).trim() !== '') return '位置：アプリ連携 ' + String(s).trim();
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function geoFail(){
+      finishLocRefresh();
+      setLocStatus('位置：この環境では位置情報に対応していません');
+      wMain.textContent = '天気を表示できません';
+      wMain.classList.add('is-status');
+      wSub.textContent = 'この環境では位置情報に対応していないため、天気は表示していません';
+      wIcon.innerHTML = '';
+      wPrecip.textContent = '';
+      if (wHourly) wHourly.innerHTML = '';
+      sMain.textContent = '位置情報が取得できません';
+      sSub.textContent = 'この環境では位置情報に対応していません';
+      sCount.textContent = '';
+    }
+    // 月齢：既知の新月（2000年1月6日）からの経過日数を朔望月で割って計算（位置情報は不要）
+    (function(){
+      var moonEl = document.getElementById('astroMoon');
+      if (!moonEl) return;
+      var synodic = 29.530588853;
+      var newMoonDays = Date.UTC(2000, 0, 6, 18, 14) / 86400000;
+      var d = new Date();
+      var todayDays = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), 12, 0) / 86400000;
+      var age = (todayDays - newMoonDays) % synodic;
+      if (age < 0) age += synodic;
+      moonEl.textContent = '月齢 ' + age.toFixed(1);
+    })();
+
+    var WMO = {0:'快晴',1:'晴れ',2:'晴れ時々曇り',3:'曇り',45:'霧',48:'霧',51:'霧雨',53:'霧雨',55:'霧雨',56:'霧雨',57:'霧雨',61:'雨',63:'雨',65:'強い雨',66:'雨',67:'雨',71:'雪',73:'雪',75:'大雪',77:'雪',80:'にわか雨',81:'にわか雨',82:'激しいにわか雨',85:'にわか雪',86:'にわか雪',95:'雷雨',96:'雷雨（ひょう）',99:'雷雨（ひょう）'};
+
+    // --- SVG weather icons (stroke style), selected by Open-Meteo weather code ---
+    var CLOUD = '<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>';
+    var CLOUD_UP = '<path d="M4 14.9A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.24"/>';
+    var SUN = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>';
+    var MOON = '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>';
+    var DROP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/></svg>';
+    function svgWrap(inner){
+      return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + inner + '</svg>';
+    }
+    function iconFor(code, isDay){
+      var cat;
+      if (code === 0) cat = 'clear';
+      else if (code === 1 || code === 2) cat = 'partly';
+      else if (code === 3) cat = 'cloudy';
+      else if (code === 45 || code === 48) cat = 'fog';
+      else if (code >= 51 && code <= 57) cat = 'drizzle';
+      else if (code === 65 || code === 82) cat = 'heavyrain';
+      else if ((code >= 61 && code <= 67) || code === 80 || code === 81) cat = 'rain';
+      else if ((code >= 71 && code <= 77) || code === 85 || code === 86) cat = 'snow';
+      else if (code >= 95) cat = 'thunder';
+      else cat = 'cloudy';
+      var inner, cls;
+      switch (cat) {
+        case 'clear':
+          inner = isDay ? SUN : MOON;
+          cls = isDay ? 'wx-sun' : 'wx-night';
+          break;
+        case 'partly':
+          inner = isDay
+            ? '<g transform="translate(-2.5 -2.5) scale(0.6)">' + SUN + '</g><g transform="translate(6.8 7.5) scale(0.72)">' + CLOUD + '</g>'
+            : '<g transform="translate(10.5 -1) scale(0.52)">' + MOON + '</g><g transform="translate(-1.5 7.5) scale(0.74)">' + CLOUD + '</g>';
+          cls = isDay ? 'wx-sun' : 'wx-night';
+          break;
+        case 'cloudy':
+          inner = CLOUD; cls = 'wx-cloud'; break;
+        case 'fog':
+          inner = CLOUD_UP + '<path d="M16 17H7"/><path d="M17 21H9"/>'; cls = 'wx-cloud'; break;
+        case 'drizzle':
+          inner = CLOUD_UP + '<path d="M8 15.5v.6M12 16.5v.6M16 15.5v.6M8 19.5v.6M12 20.5v.6M16 19.5v.6"/>'; cls = 'wx-rain'; break;
+        case 'rain':
+          inner = CLOUD_UP + '<path d="M8 15l-1.2 5M12.5 16l-1.2 5M17 15l-1.2 5"/>'; cls = 'wx-rain'; break;
+        case 'heavyrain':
+          inner = CLOUD_UP + '<path d="M7 15l-1.2 5M11 16l-1.2 5M15 15l-1.2 5M19 16l-1.2 5"/>'; cls = 'wx-rain'; break;
+        case 'snow':
+          inner = CLOUD_UP + '<circle cx="8" cy="17.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="20.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="16" cy="17.5" r="1.1" fill="currentColor" stroke="none"/>'; cls = 'wx-snow'; break;
+        case 'thunder':
+          inner = CLOUD_UP + '<polygon points="13,13 9.8,17.8 12.2,17.8 10.8,22 14.8,16.6 12.4,16.6" fill="currentColor" stroke="none"/>'; cls = 'wx-thunder'; break;
+        default:
+          inner = CLOUD; cls = 'wx-cloud';
+      }
+      return { svg: svgWrap(inner), cls: cls };
+    }
+
+    function loadWeather(lat, lon){
+      var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lon +
+        '&current=temperature_2m,weather_code,is_day&hourly=temperature_2m,weather_code,is_day,precipitation_probability&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunset&timezone=auto&forecast_days=2';
+      fetch(url).then(function(r){ return r.json(); }).then(function(j){
+        var cur = j.current || {};
+        var daily = j.daily || {};
+        var code = (typeof cur.weather_code === 'number') ? cur.weather_code : -1;
+        var label = WMO[cur.weather_code] || '天気';
+        var isDay = cur.is_day !== 0;
+        var ic = iconFor(code, isDay);
+        wIcon.innerHTML = ic.svg;
+        wIcon.className = 'wx-icon ' + ic.cls;
+        wIcon.setAttribute('aria-label', label);
+        var temp = (typeof cur.temperature_2m === 'number') ? Math.round(cur.temperature_2m * 10) / 10 : '—';
+        wMain.textContent = temp + '℃';
+        wMain.classList.remove('is-status');
+        var parts = [];
+        if (daily.temperature_2m_max && daily.temperature_2m_max.length) parts.push('最高 ' + Math.round(daily.temperature_2m_max[0]) + '℃');
+        if (daily.temperature_2m_min && daily.temperature_2m_min.length) parts.push('最低 ' + Math.round(daily.temperature_2m_min[0]) + '℃');
+        wSub.textContent = parts.length ? ('今日：' + parts.join(' ／ ')) : '詳細データなし';
+        if (daily.precipitation_probability_max && daily.precipitation_probability_max.length && daily.precipitation_probability_max[0] != null) {
+          wPrecip.innerHTML = DROP + '<span>降水確率 ' + daily.precipitation_probability_max[0] + '%</span>';
+        } else {
+          wPrecip.textContent = '降水確率 —';
+        }
+        var astroSunset = document.getElementById('astroSunset');
+        if (astroSunset && daily.sunset && daily.sunset.length) {
+          var ssParts = String(daily.sunset[0]).split('T');
+          if (ssParts[1]) astroSunset.textContent = '日の入り ' + ssParts[1].slice(0, 5);
+        }
+        renderHourly(j.hourly);
+      }).catch(function(){
+        wMain.textContent = '天気を取得できませんでした';
+        wMain.classList.add('is-status');
+        wSub.textContent = '通信エラーのため天気データを取得できませんでした';
+        wIcon.innerHTML = '';
+        wPrecip.textContent = '';
+        if (wHourly) wHourly.innerHTML = '';
+      });
+    }
+
+    // --- 時間別予報（現在時刻の時間帯から6時間分） ---
+    function renderHourly(hourly){
+      if (!wHourly) return;
+      wHourly.innerHTML = '';
+      if (!hourly || !hourly.time || !hourly.time.length) return;
+      var nowMs = Date.now();
+      var idx = 0;
+      for (var i = 0; i < hourly.time.length; i++) {
+        if (new Date(hourly.time[i]).getTime() <= nowMs) idx = i;
+      }
+      var end = Math.min(idx + 6, hourly.time.length);
+      for (var k = idx; k < end; k++) {
+        var t = new Date(hourly.time[k]);
+        var code = (hourly.weather_code && typeof hourly.weather_code[k] === 'number') ? hourly.weather_code[k] : -1;
+        var ic = iconFor(code, hourly.is_day ? hourly.is_day[k] !== 0 : true);
+        var tmp = (hourly.temperature_2m && typeof hourly.temperature_2m[k] === 'number') ? Math.round(hourly.temperature_2m[k]) + '℃' : '—';
+        var pop = (hourly.precipitation_probability && hourly.precipitation_probability[k] != null) ? hourly.precipitation_probability[k] + '%' : '—';
+        var cell = document.createElement('div');
+        cell.className = 'wx-h';
+        var timeEl = document.createElement('div');
+        timeEl.className = 'wx-h-time';
+        timeEl.textContent = t.getHours() + '時';
+        var iconEl = document.createElement('div');
+        iconEl.className = 'wx-h-icon ' + ic.cls;
+        iconEl.innerHTML = ic.svg;
+        var tempEl = document.createElement('div');
+        tempEl.className = 'wx-h-temp';
+        tempEl.textContent = tmp;
+        var popEl = document.createElement('div');
+        popEl.className = 'wx-h-pop';
+        popEl.textContent = pop;
+        cell.appendChild(timeEl);
+        cell.appendChild(iconEl);
+        cell.appendChild(tempEl);
+        cell.appendChild(popEl);
+        wHourly.appendChild(cell);
+      }
+    }
+
+    function addTimetableLink(stationName){
+      sLinks.textContent = '';
+      var a = document.createElement('a');
+      a.href = 'https://www.google.com/search?q=' + encodeURIComponent(stationName + '駅 時刻表');
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.textContent = '「' + stationName + '駅 時刻表」を検索して確認';
+      sLinks.appendChild(a);
+    }
+
+    // ---- 地下鉄時刻表カウントダウン（公式ポケット時刻表データ） ----
+    var HOLIDAY_SET = {};
+    for (var hi = 0; hi < JP_HOLIDAYS.length; hi++) HOLIDAY_SET[JP_HOLIDAYS[hi]] = true;
+    function ymdStr(d){ function p(n){ return (n < 10 ? '0' : '') + n; } return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
+    function isHolidayDia(d){ var w = d.getDay(); return w === 0 || w === 6 || !!HOLIDAY_SET[ymdStr(d)]; }
+    function distMeters(lat1, lon1, lat2, lon2){
+      var t = Math.PI / 180;
+      var dLa = (lat2 - lat1) * t, dLo = (lon2 - lon1) * t;
+      var a = Math.sin(dLa / 2) * Math.sin(dLa / 2) + Math.cos(lat1 * t) * Math.cos(lat2 * t) * Math.sin(dLo / 2) * Math.sin(dLo / 2);
+      return 2 * 6371000 * Math.asin(Math.sqrt(a));
+    }
+    function fmtClock(mins){ var h = Math.floor(mins / 60) % 24, m = mins % 60; return h + ':' + (m < 10 ? '0' : '') + m; }
+    function fmtDur(sec){
+      sec = Math.max(0, Math.ceil(sec));
+      var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+      return (h > 0 ? h + '時間' : '') + m + '分' + (s < 10 ? '0' : '') + s + '秒';
+    }
+    var ttTimer = null;
+    function startCountdown(st, dist){
+      sMain.textContent = st.name + '駅';
+      var lineNames = [];
+      var dirRefs = [];
+      sCount.textContent = '';
+      st.lines.forEach(function(line){
+        lineNames.push(line.line);
+        line.dirs.forEach(function(dir){
+          var box = document.createElement('div');
+          box.className = 'tt-dir';
+          var head = document.createElement('div');
+          head.className = 'tt-head';
+          var lineEl = document.createElement('span');
+          lineEl.className = 'tt-line';
+          lineEl.textContent = line.line;
+          var destEl = document.createElement('span');
+          destEl.className = 'tt-dest';
+          destEl.textContent = dir.label;
+          head.appendChild(lineEl);
+          head.appendChild(destEl);
+          var body = document.createElement('div');
+          body.className = 'tt-body';
+          var nextEl = document.createElement('div');
+          nextEl.className = 'tt-next';
+          var labEl = document.createElement('span');
+          labEl.className = 'tt-count-label';
+          labEl.textContent = '次の電車まで あと';
+          var countEl = document.createElement('span');
+          countEl.className = 'tt-count';
+          countEl.textContent = '計算中…';
+          var depEl = document.createElement('span');
+          depEl.className = 'tt-dep';
+          var flagEl = document.createElement('span');
+          flagEl.className = 'tt-flag';
+          flagEl.hidden = true;
+          nextEl.appendChild(labEl);
+          nextEl.appendChild(countEl);
+          nextEl.appendChild(depEl);
+          nextEl.appendChild(flagEl);
+          var afterEl = document.createElement('div');
+          afterEl.className = 'tt-after';
+          var endedEl = document.createElement('div');
+          endedEl.className = 'tt-ended';
+          endedEl.hidden = true;
+          body.appendChild(nextEl);
+          body.appendChild(afterEl);
+          body.appendChild(endedEl);
+          box.appendChild(head);
+          box.appendChild(body);
+          sCount.appendChild(box);
+          dirRefs.push({ box: box, nextEl: nextEl, countEl: countEl, depEl: depEl, flagEl: flagEl, afterEl: afterEl, endedEl: endedEl, wd: dir.wd.split(',').map(Number), hd: dir.hd.split(',').map(Number) });
+        });
+      });
+      var distTxt = dist < 1000 ? '約' + (Math.round(dist / 10) * 10) + 'm' : '約' + (Math.round(dist / 100) / 10) + 'km';
+      sLinks.textContent = '時刻表データ出典：名古屋市交通局「地下鉄駅別ポケット時刻表」（CC BY 4.0）／東山線 2025年3月29日改正・名城線 2025年9月29日改正ほか／2026年12月2日取得';
+      function update(){
+        var now = new Date();
+        var svc = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        var nowSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+        if (now.getHours() < 4) { svc.setDate(svc.getDate() - 1); nowSec += 86400; }
+        var hd = isHolidayDia(svc);
+        sSub.textContent = lineNames.join('・') + ' ／ 現在地から' + distTxt + ' ／ ' + (hd ? '土休日ダイヤ' : '平日ダイヤ');
+        dirRefs.forEach(function(d){
+          var list = hd ? d.hd : d.wd;
+          var i = 0;
+          while (i < list.length && list[i] * 60 < nowSec) i++;
+          if (i < list.length) {
+            var remain = list[i] * 60 - nowSec;
+            d.nextEl.hidden = false;
+            d.afterEl.hidden = false;
+            d.endedEl.hidden = true;
+            d.countEl.textContent = fmtDur(remain);
+            d.depEl.textContent = fmtClock(list[i]) + '発';
+            d.afterEl.textContent = (i + 1 < list.length) ? '次々 ' + fmtClock(list[i + 1]) + '発' : '';
+            // 残り時間が短い便を枠色と文字色で強調（3分以内＝赤、5分以内＝黄）
+            d.box.classList.toggle('is-imminent', remain <= 180);
+            d.box.classList.toggle('is-soon', remain > 180 && remain <= 300);
+            if (remain <= 180) {
+              d.flagEl.hidden = false;
+              d.flagEl.className = 'tt-flag is-imminent';
+              d.flagEl.textContent = 'まもなく発車';
+            } else if (remain <= 300) {
+              d.flagEl.hidden = false;
+              d.flagEl.className = 'tt-flag is-soon';
+              d.flagEl.textContent = '5分以内';
+            } else {
+              d.flagEl.hidden = true;
+            }
+          } else {
+            var tm = new Date(svc.getFullYear(), svc.getMonth(), svc.getDate() + 1);
+            var tl = isHolidayDia(tm) ? d.hd : d.wd;
+            d.nextEl.hidden = true;
+            d.afterEl.hidden = true;
+            d.box.classList.remove('is-imminent');
+            d.box.classList.remove('is-soon');
+            d.endedEl.hidden = false;
+            d.endedEl.textContent = '本日の運行は終了しました ／ 翌日始発 ' + fmtClock(tl[0]) + '発';
+          }
+        });
+      }
+      update();
+      if (ttTimer) clearInterval(ttTimer);
+      ttTimer = setInterval(update, 1000);
+    }
+
+    function loadStation(lat, lon){
+      if (ttTimer) { clearInterval(ttTimer); ttTimer = null; }
+      // 対象7駅（公式ポケット時刻表の発車時刻データあり）のうち最寄りを駅座標で判定する
+      var best = null, bestDist = Infinity;
+      SUBWAY_STATIONS.forEach(function(st){
+        var d = distMeters(lat, lon, st.lat, st.lon);
+        if (d < bestDist) { bestDist = d; best = st; }
+      });
+      if (best && bestDist <= 1500) { startCountdown(best, bestDist); return; }
+      var url = 'https://express.heartrails.com/api/json?method=getStations&x=' + lon + '&y=' + lat;
+      fetch(url).then(function(r){ return r.json(); }).then(function(j){
+        var st = j && j.response && j.response.station && j.response.station[0];
+        if (!st) throw new Error('no station');
+        sMain.textContent = st.name + '駅';
+        var sub = [];
+        if (st.line) sub.push(st.line);
+        if (st.distance) sub.push('現在地から ' + st.distance);
+        sSub.textContent = sub.join(' ・ ');
+        sCount.textContent = 'この駅は時刻表カウントダウンの対象外です。カウントダウンは、名古屋市営地下鉄の名古屋・伏見・栄・久屋大通・矢場町・塩釜口・八事の各駅から約1.5km以内で表示します。';
+        addTimetableLink(st.name);
+      }).catch(function(){
+        sMain.textContent = '最寄り駅を取得できませんでした';
+        sSub.textContent = '駅データの取得に失敗しました';
+        sCount.textContent = '';
+        sLinks.textContent = '';
+        var a = document.createElement('a');
+        a.href = 'https://www.google.com/search?q=' + encodeURIComponent('近くの駅 時刻表');
+        a.target = '_blank';
+        a.rel = 'noopener';
+        a.textContent = '「近くの駅 時刻表」を検索';
+        sLinks.appendChild(a);
+      });
+    }
+
+    function onGeoSuccess(pos){
+      if (typeof nativeLocationUsed !== 'undefined' && nativeLocationUsed) { finishLocRefresh(); return; }
+      finishLocRefresh();
+      setLocStatus('位置：取得済み（geolocation ' + fmtClockTime(new Date()) + '）');
+      loadWeather(pos.coords.latitude, pos.coords.longitude);
+      loadStation(pos.coords.latitude, pos.coords.longitude);
+    }
+    // 両段階とも失敗したら、名古屋市中区の座標を仮の現在地として表示する（仮表示であることを明記）
+    var FALLBACK_LAT = 35.168, FALLBACK_LON = 136.907;
+    function onGeoFailFinal(err){
+      if (typeof nativeLocationUsed !== 'undefined' && nativeLocationUsed) { finishLocRefresh(); return; }
+      finishLocRefresh();
+      setLocStatus('位置：取得できず、名古屋市内の仮位置で表示中（' + fmtClockTime(new Date()) + '）');
+      var noteText = geoErrorText(err) + '。現在地が取れないため名古屋市内として表示中';
+      if (err && err.code === 1) {
+        // 許可が拒否された状態では再取得しても結果は変わらないため、許可の出し方まで案内する
+        noteText += '。ブラウザの設定でこのサイトの位置情報を「許可」に変えてから、もう一度ボタンを押してください';
+      }
+      showGeoNote(noteText);
+      loadWeather(FALLBACK_LAT, FALLBACK_LON);
+      loadStation(FALLBACK_LAT, FALLBACK_LON);
+    }
+    // ===== アプリ（軍曹ダッシュボード）連携：アプリ側の位置情報を優先する =====
+    var nativeLocationUsed = false;
+    var nativePollTimer = null;
+    function hideGeoNote(){
+      if (wNote) { wNote.textContent = ''; wNote.hidden = true; }
+      if (sNote) { sNote.textContent = ''; sNote.hidden = true; }
+    }
+    function applyNativeLocation(lat, lon){
+      if (typeof lat !== 'number' || typeof lon !== 'number' || isNaN(lat) || isNaN(lon)) return false;
+      nativeLocationUsed = true;
+      if (nativePollTimer) { clearInterval(nativePollTimer); nativePollTimer = null; }
+      finishLocRefresh();
+      hideGeoNote();
+      setLocStatus('位置：取得済み（アプリ連携 ' + fmtClockTime(new Date()) + '）');
+      loadWeather(lat, lon);
+      loadStation(lat, lon);
+      return true;
+    }
+    // アプリが新しい位置をプッシュしてきたときに呼ぶグローバル関数
+    window.__nativeLocation = function(lat, lng){
+      applyNativeLocation(parseFloat(lat), parseFloat(lng));
+    };
+    function tryReadAndroidLocation(){
+      try {
+        if (!window.AndroidLocation) return false;
+        if (typeof window.AndroidLocation.getLat !== 'function' || typeof window.AndroidLocation.getLng !== 'function') return false;
+        var latStr = window.AndroidLocation.getLat();
+        var lngStr = window.AndroidLocation.getLng();
+        if (latStr === null || latStr === undefined || lngStr === null || lngStr === undefined) return false;
+        latStr = String(latStr).trim();
+        lngStr = String(lngStr).trim();
+        if (!latStr || !lngStr) return false;
+        var la = parseFloat(latStr);
+        var lo = parseFloat(lngStr);
+        if (isNaN(la) || isNaN(lo)) return false;
+        return applyNativeLocation(la, lo);
+      } catch (e) {
+        return false;
+      }
+    }
+    function startGeolocationFlow(fromAppTimeout){
+      if (nativeLocationUsed) return;
+      armLocWatchdog(26000); // 段階リトライ（高精度10秒＋低精度15秒）を覆う見張りに張り直す
+      setLocStatus(fromAppTimeout ? '位置：アプリ連携では取れず、geolocationで取得中…' : '位置：geolocationで取得中…');
+      if (!navigator.geolocation) { geoFail(); return; }
+      // 段階リトライ：まず高精度で試し、失敗したら低精度（キャッシュ許容）でもう一度試す
+      try {
+        navigator.geolocation.getCurrentPosition(onGeoSuccess, function(){
+          if (nativeLocationUsed) return;
+          try {
+            navigator.geolocation.getCurrentPosition(onGeoSuccess, function(err){
+              if (nativeLocationUsed) return;
+              onGeoFailFinal(err);
+            }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 });
+          } catch (e2) { onGeoFailFinal({ code: 2 }); }
+        }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 });
+      } catch (e1) { onGeoFailFinal({ code: 2 }); }
+    }
+    // アプリ連携のポーリング：getLat()/getLng() を最大30秒間・2秒間隔で読みに行き、
+    // 取れたら geolocation は使わない。30秒取れなければ geolocation の段階リトライへ進む。
+    // skipImmediate=true のときは即時読みをせず、最初のポーリング間隔から始める
+    // （requestRefresh() 直後に古い座標を拾って終わらせないため）。
+    function startNativePolling(skipImmediate){
+      if (nativePollTimer) { clearInterval(nativePollTimer); nativePollTimer = null; }
+      if (!skipImmediate) {
+        setLocStatus(appStatusText() || '位置：アプリ連携で取得中…');
+        if (tryReadAndroidLocation()) return;
+      }
+      var nativePollElapsed = 0;
+      nativePollTimer = setInterval(function(){
+        nativePollElapsed += 2000;
+        if (tryReadAndroidLocation()) return;
+        setLocStatus(appStatusText() || ('位置：アプリ連携で取得中…（' + (nativePollElapsed / 1000) + '秒経過）'));
+        if (nativePollElapsed >= 30000) {
+          if (nativePollTimer) { clearInterval(nativePollTimer); nativePollTimer = null; }
+          if (!nativeLocationUsed) startGeolocationFlow(true);
+        }
+      }, 2000);
+    }
+    // 位置情報の取得を最初からやり直す共通フロー（起動時と「位置情報を更新」ボタンで共用）
+    function startLocationFlow(isRefresh){
+      if (nativePollTimer) { clearInterval(nativePollTimer); nativePollTimer = null; }
+      if (locWatchdog) { clearTimeout(locWatchdog); locWatchdog = null; }
+      nativeLocationUsed = false;
+      hideGeoNote();
+      locSeq++;
+      // 見張りタイマー：geolocation のコールバックが一切返らない環境でも、
+      // 仮位置表示に進めてボタンを必ず押せる状態に戻す
+      armLocWatchdog(20000);
+      if (isRefresh) {
+        // 手動更新では、まず天気・駅カードを「取得中」に戻して押下が伝わったことを見せる。
+        // 結果が今と同じ仮位置でも、画面が動くので「無反応」に見えない。
+        wMain.textContent = '位置情報を取得中…';
+        wMain.classList.add('is-status');
+        wSub.textContent = '現在地を取り直しています';
+        wIcon.innerHTML = '';
+        wPrecip.textContent = '';
+        if (wHourly) wHourly.innerHTML = '';
+        sMain.textContent = '位置情報を取得中…';
+        sSub.textContent = ' ';
+        sCount.textContent = '';
+        sLinks.textContent = '';
+        setLocStatus('位置：再取得中…（' + fmtClockTime(new Date()) + ' 開始）');
+      }
+      if (window.AndroidLocation) {
+        var refreshAsked = false;
+        if (isRefresh) {
+          // アプリに新しい位置を取り直させる（メソッドが無い環境では従来どおりポーリングのみ）
+          try {
+            if (typeof window.AndroidLocation.requestRefresh === 'function') {
+              window.AndroidLocation.requestRefresh();
+              refreshAsked = true;
+            }
+          } catch (e) {}
+          setLocStatus('位置：アプリ連携で再取得中…');
+        }
+        startNativePolling(refreshAsked);
+      } else {
+        startGeolocationFlow(false);
+      }
+    }
+    // 「位置情報を更新」ボタン：取得フロー全体を最初からやり直す
+    if (locBtn) {
+      locBtn.addEventListener('click', function(){
+        if (locBusy) return;
+        setLocBusy(true);
+        startLocationFlow(true);
+      });
+    }
+    // 起動時：アプリ連携（window.AndroidLocation）があればそちらを優先し、
+    // アプリ連携がない環境では従来どおり geolocation の段階リトライへ進む。
+    startLocationFlow(false);
+  })();
+</script>
+<script>
+  // ===== 地震情報（P2P地震情報API・ページ表示時に取得） =====
+  (function(){
+    var main = document.getElementById('quakeMain');
+    var sub = document.getElementById('quakeSub');
+    if (!main) return;
+    var SCALE = {10:'1', 20:'2', 30:'3', 40:'4', 45:'5弱', 50:'5強', 55:'6弱', 60:'6強', 70:'7'};
+    function fail(){
+      main.textContent = '地震情報は取得できませんでした';
+      if (sub) sub.textContent = 'P2P地震情報APIに接続できませんでした';
+    }
+    fetch('https://api.p2pquake.net/v2/history?codes=551&limit=1').then(function(r){
+      if (!r.ok) throw new Error('http error');
+      return r.json();
+    }).then(function(list){
+      if (!list || !list.length || !list[0].earthquake) throw new Error('no data');
+      var eq = list[0].earthquake;
+      var m = String(eq.time || '').match(/(\d{4})\/(\d{2})\/(\d{2}) (\d{2}):(\d{2})/);
+      var when = m ? (Number(m[2]) + '月' + Number(m[3]) + '日 ' + m[4] + ':' + m[5] + '発生') : '';
+      var hypo = (eq.hypocenter && eq.hypocenter.name) ? eq.hypocenter.name : '震源地不明';
+      var scale = SCALE[eq.maxScale] || '—';
+      var mag = (eq.hypocenter && typeof eq.hypocenter.magnitude === 'number' && eq.hypocenter.magnitude > 0)
+        ? 'M' + eq.hypocenter.magnitude.toFixed(1) : 'M—';
+      main.textContent = hypo + ' ・ 最大震度' + scale;
+      if (sub) sub.textContent = (when ? when + ' ・ ' : '') + mag + '（P2P地震情報API・ページ表示時に取得）';
+    }).catch(fail);
+  })();
+</script>
+<script>
+  // ===== Detail tabs (switch without scrolling) =====
+  (function(){
+    var btns = document.querySelectorAll('.tab-btn');
+    var panels = document.querySelectorAll('.tab-panel');
+    function activate(btn){
+      var id = btn.getAttribute('data-tab');
+      for (var i = 0; i < btns.length; i++) {
+        var on = btns[i] === btn;
+        btns[i].classList.toggle('active', on);
+        btns[i].setAttribute('aria-selected', on ? 'true' : 'false');
+      }
+      for (var j = 0; j < panels.length; j++) {
+        panels[j].classList.toggle('active', panels[j].id === id);
+      }
+    }
+    for (var k = 0; k < btns.length; k++) {
+      btns[k].addEventListener('click', function(){ activate(this); });
+    }
+    var nextBar = document.getElementById('nextEventBar');
+    if (nextBar) {
+      nextBar.addEventListener('click', function(){
+        for (var m = 0; m < btns.length; m++) {
+          if (btns[m].getAttribute('data-tab') === 'panel-schedule') { activate(btns[m]); break; }
+        }
+        var nav = document.querySelector('.tab-nav');
+        if (nav && nav.scrollIntoView) nav.scrollIntoView({ block: 'start' });
+      });
+    }
+  })();
+</script>
+</body>
+</html>
