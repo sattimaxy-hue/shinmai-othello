@@ -54,37 +54,6 @@
   .notify-bar-note{color:var(--muted);font-size:.92rem}
   .notify-bar button{margin-left:auto;background:var(--accent);border:2px solid var(--accent);color:var(--accent-ink);font-weight:800;font-size:1rem;padding:10px 18px;cursor:pointer;min-height:48px}
   .notify-bar button:disabled{background:var(--surface2);border-color:var(--line);color:var(--muted);cursor:default}
-  /* Open / close countdown (per store, live) */
-  .countdown-card{margin-bottom:12px;background:var(--surface);border:3px solid var(--frame);box-shadow:inset 0 0 0 3px var(--surface),inset 0 0 0 5px var(--frame-in);padding:14px 18px 12px}
-  .cd-head{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;justify-content:space-between}
-  .cd-title{font-size:1.25rem;font-weight:800}.cd-title::before{content:"▶";color:var(--accent);margin-right:8px}
-  .cd-now{font-size:.95rem;color:var(--muted);font-weight:700;font-variant-numeric:tabular-nums;font-family:"Courier New",ui-monospace,Menlo,Consolas,monospace}
-  .cd-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px}
-  @media(max-width:900px){.cd-grid{grid-template-columns:repeat(2,1fr)}}
-  @media(max-width:480px){.cd-grid{grid-template-columns:1fr}}
-  .cd-item{background:var(--surface2);border:2px solid var(--line);padding:12px 14px}
-  .cd-item.is-open{border-color:var(--good)}
-  .cd-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
-  .cd-name{font-weight:800;font-size:1.05rem;display:inline-flex;align-items:center;gap:8px}
-  .cd-state{font-size:.82rem;font-weight:800;padding:3px 10px;white-space:nowrap;background:var(--surface);border:1.5px solid var(--line);color:var(--muted)}
-  .cd-item.is-open .cd-state{background:var(--good);border-color:var(--good);color:#06280f}
-  .cd-item.is-closed-day .cd-state{color:var(--bad);border-color:var(--bad)}
-  .cd-main{font-size:1.45rem;font-weight:800;line-height:1.3;margin-top:8px;font-variant-numeric:tabular-nums;font-family:"Courier New",ui-monospace,Menlo,Consolas,monospace}
-  body.meeting .cd-main{font-size:1.7rem}
-  .cd-item.is-open .cd-main{color:var(--good)}
-  .cd-sub{font-size:.92rem;color:var(--muted);margin-top:3px;font-weight:700}
-  .cd-note{margin:10px 0 0;font-size:.85rem;color:var(--muted);line-height:1.6}
-  .live-countdowns{margin-top:8px;font-size:1rem;font-weight:800;font-variant-numeric:tabular-nums;font-family:"Courier New",ui-monospace,Menlo,Consolas,monospace;color:var(--good)}
-  .live-countdowns:empty{display:none}
-  .ts-count{width:100%;font-size:1rem;font-weight:800;font-variant-numeric:tabular-nums;font-family:"Courier New",ui-monospace,Menlo,Consolas,monospace;color:var(--accent)}
-  .ts-count.is-open{color:var(--good)}
-  body.gunso-mode .countdown-card{flex:none;margin-bottom:8px;padding:8px 10px}
-  body.gunso-mode .cd-note,body.gunso-mode .cd-sub{display:none}
-  body.gunso-mode .cd-grid{grid-template-columns:repeat(4,1fr);margin-top:6px;gap:6px}
-  body.gunso-mode .cd-item{padding:6px 8px}
-  body.gunso-mode .cd-main{font-size:.95rem;margin-top:4px}
-  body.gunso-mode .cd-name{font-size:.85rem}
-  @media(max-width:620px){body.gunso-mode .cd-grid{grid-template-columns:repeat(2,1fr)}}
   body.gunso-mode .notify-bar{flex:none;margin-bottom:8px;padding:6px 10px}
   body.gunso-mode .notify-bar-note{display:none}
   body.gunso-mode .notify-bar button{min-height:40px;padding:6px 12px}
@@ -576,37 +545,9 @@
     <span class="live-dot" aria-hidden="true"></span>
     <div class="live-main">
       <span id="liveBannerText">営業状況を確認中…</span>
-      <div class="live-countdowns" id="liveCountdowns" aria-label="営業中店舗の閉店カウントダウン"></div>
       <div class="live-sales" id="liveSales" aria-label="店舗ごとの当日売上"></div>
     </div>
   </div>
-
-  <section class="countdown-card" aria-label="開店・閉店カウントダウン">
-    <div class="cd-head"><span class="cd-title">開店・閉店カウントダウン</span><span class="cd-now" id="cdNow">現在時刻を確認中…</span></div>
-    <div class="cd-grid">
-      <div class="cd-item" data-cd-item="GS">
-        <div class="cd-top"><span class="cd-name"><span class="store-badge badge-gs">GS</span>ゲームサルーン</span><span class="cd-state" data-cd-state>確認中</span></div>
-        <div class="cd-main" data-cd-main>—</div>
-        <div class="cd-sub" data-cd-sub>営業時間を確認中…</div>
-      </div>
-      <div class="cd-item" data-cd-item="PS">
-        <div class="cd-top"><span class="cd-name"><span class="store-badge badge-ps">PS</span>ポケットサルーン</span><span class="cd-state" data-cd-state>確認中</span></div>
-        <div class="cd-main" data-cd-main>—</div>
-        <div class="cd-sub" data-cd-sub>営業時間を確認中…</div>
-      </div>
-      <div class="cd-item" data-cd-item="VS">
-        <div class="cd-top"><span class="cd-name"><span class="store-badge badge-vs">VS</span>VSサルーン</span><span class="cd-state" data-cd-state>確認中</span></div>
-        <div class="cd-main" data-cd-main>—</div>
-        <div class="cd-sub" data-cd-sub>営業時間を確認中…</div>
-      </div>
-      <div class="cd-item" data-cd-item="SoLaCe">
-        <div class="cd-top"><span class="cd-name"><span class="store-badge badge-solace">SoLaCe</span>ソラス</span><span class="cd-state" data-cd-state>確認中</span></div>
-        <div class="cd-main" data-cd-main>—</div>
-        <div class="cd-sub" data-cd-sub>営業時間を確認中…</div>
-      </div>
-    </div>
-    <p class="cd-note">営業時間：GS 月–土 18:30–翌5:00・日 14:00–23:00 ／ PS 火–土 21:00–翌5:00（日・月定休） ／ VS 21:00–翌5:00（水定休） ／ SoLaCe 月・金 17:00–翌5:00、水・土・日 12:00–翌5:00（火・木定休）。現在時刻から毎秒更新。</p>
-  </section>
 
   <section class="hero" aria-label="端末情報と現在地">
     <div class="dev-card">
@@ -790,10 +731,10 @@
   <section class="today-stores" aria-label="今日の店舗">
     <h3 class="ts-title">今日の店舗（12/3）</h3>
     <ul class="ts-list">
-      <li><span class="ts-name"><span class="store-badge badge-gs">GS</span>GS ゲームサルーン</span><span class="ts-state">通常営業（18:30〜翌5:00）</span><span class="ts-count" data-cd-inline="GS"></span></li>
-      <li><span class="ts-name"><span class="store-badge badge-ps">PS</span>PS ポケットサルーン</span><span class="ts-state">通常営業（21:00〜翌5:00）</span><span class="ts-count" data-cd-inline="PS"></span></li>
-      <li><span class="ts-name"><span class="store-badge badge-vs">VS</span>VS VSサルーン</span><span class="ts-state">通常営業（21:00〜翌5:00）</span><span class="ts-count" data-cd-inline="VS"></span></li>
-      <li><span class="ts-name"><span class="store-badge badge-solace">SoLaCe</span>SoLaCe ソラス</span><span class="ts-state closed">定休日（火・木定休）</span><span class="ts-count" data-cd-inline="SoLaCe"></span></li>
+      <li><span class="ts-name"><span class="store-badge badge-gs">GS</span>GS ゲームサルーン</span><span class="ts-state">通常営業（18:30〜翌5:00）</span></li>
+      <li><span class="ts-name"><span class="store-badge badge-ps">PS</span>PS ポケットサルーン</span><span class="ts-state">通常営業（21:00〜翌5:00）</span></li>
+      <li><span class="ts-name"><span class="store-badge badge-vs">VS</span>VS VSサルーン</span><span class="ts-state">通常営業（21:00〜翌5:00）</span></li>
+      <li><span class="ts-name"><span class="store-badge badge-solace">SoLaCe</span>SoLaCe ソラス</span><span class="ts-state closed">定休日（火・木定休）</span></li>
     </ul>
   </section>
 
@@ -2025,58 +1966,6 @@
       return { isOpen:false, target:null, session:null, closedToday:closedToday };
     }
     function isOpen(store, d){ return getStatus(store, d).isOpen; }
-    var CD_DOW=['日','月','火','水','木','金','土'];
-    function cdPad(n){ return String(n).padStart(2,'0'); }
-    function fmtRemain(ms){
-      var sec=Math.max(0, Math.floor(ms/1000));
-      var dd=Math.floor(sec/86400); sec-=dd*86400;
-      var hh=Math.floor(sec/3600); sec-=hh*3600;
-      var mm=Math.floor(sec/60); var ss=sec-mm*60;
-      if(dd>0) return dd+'日'+hh+'時間'+mm+'分';
-      if(hh>0) return hh+'時間'+mm+'分'+ss+'秒';
-      return mm+'分'+ss+'秒';
-    }
-    function fmtTarget(dt, now){
-      var diffDays=Math.round((cdStartOfDay(dt)-cdStartOfDay(now))/86400000);
-      var rel = diffDays===0 ? '今日' : (diffDays===1 ? '明日' : (dt.getMonth()+1)+'/'+dt.getDate()+'（'+CD_DOW[dt.getDay()]+'）');
-      return rel+' '+cdPad(dt.getHours())+':'+cdPad(dt.getMinutes());
-    }
-    function updateCountdowns(){
-      var now=new Date();
-      var nowEl=document.getElementById('cdNow');
-      if(nowEl) nowEl.textContent='現在 '+cdPad(now.getHours())+':'+cdPad(now.getMinutes())+':'+cdPad(now.getSeconds())+' 時点';
-      var ids=['GS','PS','VS','SoLaCe'];
-      var openParts=[];
-      ids.forEach(function(id){
-        var st=getStatus(id, now);
-        var remain = st.target ? fmtRemain(st.target-now) : '—';
-        var mainText, stateText, subText;
-        if(st.isOpen){
-          mainText='閉店まで あと '+remain;
-          stateText='営業中';
-          subText=fmtTarget(st.target, now)+' 閉店';
-          openParts.push(id+' 閉店まで あと '+remain);
-        } else if(st.target){
-          mainText='次の開店まで あと '+remain;
-          stateText=st.closedToday?'定休日':'営業前';
-          subText=fmtTarget(st.target, now)+' 開店'+(st.closedToday?' ・ 本日は定休日':'');
-        } else {
-          mainText='次の開店は未定'; stateText='—'; subText='';
-        }
-        var item=document.querySelector('[data-cd-item="'+id+'"]');
-        if(item){
-          item.classList.toggle('is-open', st.isOpen);
-          item.classList.toggle('is-closed-day', !st.isOpen && !!st.closedToday);
-          var stEl=item.querySelector('[data-cd-state]'); if(stEl) stEl.textContent=stateText;
-          var mnEl=item.querySelector('[data-cd-main]'); if(mnEl) mnEl.textContent=mainText;
-          var sbEl=item.querySelector('[data-cd-sub]'); if(sbEl) sbEl.textContent=subText;
-        }
-        var inline=document.querySelector('[data-cd-inline="'+id+'"]');
-        if(inline){ inline.textContent=mainText+(st.target?'（'+fmtTarget(st.target, now)+(st.isOpen?' 閉店':' 開店')+'）':''); inline.classList.toggle('is-open', st.isOpen); }
-      });
-      var lc=document.getElementById('liveCountdowns');
-      if(lc) lc.textContent=openParts.length?openParts.join(' ／ '):'';
-    }
     var banner=document.getElementById('liveBanner'), bText=document.getElementById('liveBannerText'), nBtn=document.getElementById('notifyBtn'), salesEl=document.getElementById('liveSales'), noteEl=document.getElementById('notifyNote');
     // 当日売上 = 最新営業日 12/2 分（ページ内の店舗カード「前日売上（12/2）」と同値）。SoLaCeは12月データなし。
     var TODAY_LABEL='12/2';
@@ -2120,7 +2009,6 @@
       }
     }
     refreshBanner(); setInterval(refreshBanner,30000);
-    updateCountdowns(); setInterval(updateCountdowns,1000);
     function syncNotifyBtn(){
       if(!nBtn) return;
       if(!('Notification' in window)){ nBtn.textContent='通知は非対応'; nBtn.disabled=true; if(noteEl) noteEl.textContent='このブラウザ・端末は通知に対応していません'; return; }
