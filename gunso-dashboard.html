@@ -461,6 +461,33 @@
   .ts-state{font-weight:700;font-variant-numeric:tabular-nums}
   .ts-state.closed{color:var(--bad)}
 
+  /* Today's shifts (dashboard, directly under the sales summary; the whole
+     section is replaced by the morning sync via #todayShifts) */
+  .shifts-card{margin-top:12px;background:var(--surface);border:3px solid var(--frame);box-shadow:inset 0 0 0 3px var(--surface),inset 0 0 0 5px var(--frame-in);padding:16px 20px 12px}
+  .shifts-title{font-size:1.25rem;font-weight:800;margin:0 0 8px}
+  .shifts-title::before{content:"▶";color:var(--accent);font-size:.78em;margin-right:9px;vertical-align:.12em}
+  .sh-axis{display:grid;grid-template-columns:4.2em 1fr 4.6em;gap:10px;margin-bottom:2px}
+  .sh-axis-scale{position:relative;height:1.25em;font-size:.78rem;color:var(--muted);font-weight:700;font-variant-numeric:tabular-nums}
+  .sh-axis-scale span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+  .sh-axis-scale span:first-child{transform:none}
+  .sh-axis-scale span:last-child{transform:translateX(-100%)}
+  .sh-store{padding:12px 0 8px;border-top:1px solid var(--line)}
+  .sh-head{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+  .sh-name{font-weight:800;font-size:1.08rem;display:inline-flex;align-items:center;gap:9px}
+  .sh-chips{display:flex;flex-wrap:wrap;gap:6px}
+  .sh-chip{border:2px solid var(--line);padding:2px 10px;font-size:.88rem;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .sh-chip .ck{color:var(--muted);margin-right:5px}
+  .sh-rows{margin-top:8px}
+  .sh-row{display:grid;grid-template-columns:4.2em 1fr 4.6em;gap:10px;align-items:center;padding:4px 0}
+  .sh-who{font-weight:800;font-size:1rem;white-space:nowrap}
+  .sh-when{font-size:.9rem;color:var(--muted);font-weight:700;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap;font-family:"Courier New",ui-monospace,Menlo,Consolas,monospace}
+  .sh-track{position:relative;height:20px;background-color:var(--bar-bg);border:2px solid var(--frame-in);background-image:linear-gradient(90deg,rgba(255,255,255,.13) 1px,transparent 1px);background-size:calc(100%/17) 100%}
+  .sh-track > i{position:absolute;top:0;bottom:0;background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.45) 0 2px,transparent 2px 12px),linear-gradient(180deg,rgba(255,255,255,.38) 0 45%,rgba(255,255,255,0) 55%)}
+  .sh-track.c-gs > i{background-color:var(--gs)}
+  .sh-track.c-ps > i{background-color:var(--ps)}
+  .sh-track.c-vs > i{background-color:var(--vs)}
+  .sh-track.c-solace > i{background-color:var(--solace)}
+
   /* Health summary (dashboard) */
   .health-card{margin-top:12px;background:var(--surface);border:3px solid var(--frame);box-shadow:inset 0 0 0 3px var(--surface),inset 0 0 0 5px var(--frame-in);padding:16px 20px 14px}
   .health-title{font-size:1.25rem;font-weight:800}
@@ -487,7 +514,7 @@
   .wx-astro span + span{margin-left:14px}
 
   /* Info strip: subway status + latest earthquake */
-  .info-strip{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+  .info-strip{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px;margin-bottom:12px}
   @media(max-width:620px){.info-strip{grid-template-columns:1fr}}
   .info-main{font-size:1.35rem;font-weight:800;line-height:1.35}
   .info-main.ok{color:var(--good)}
@@ -583,7 +610,7 @@
 <div class="wrap">
 
   <div class="top-meta">
-    <span class="date-badge"><span class="dot"></span>2026年12月3日（木）時点 ／ 12月は途中・11月は確定</span>
+    <span class="date-badge"><span class="dot"></span>2026年12月4日（金）時点 ／ 12月は途中・11月は確定</span>
     <div class="top-actions">
       <button class="mode-btn" id="gunsoBtn" aria-pressed="false">軍曹モード：スクロールなし</button>
       <button class="mode-btn" id="modeBtn" aria-pressed="false">会議モード：大文字にする</button>
@@ -623,7 +650,7 @@
       <div class="today-schedule" aria-label="今日の予定">
         <div class="today-schedule-label">今日の予定</div>
         <ul class="today-schedule-list">
-          <li><span class="today-schedule-time">16:00〜17:00</span><span class="today-schedule-title">ゲムサル打ち合わせ</span></li>
+          <li><span class="today-schedule-time">19:00〜23:55</span><span class="today-schedule-title">ポケサル</span></li>
         </ul>
       </div>
     </div>
@@ -660,23 +687,10 @@
     </div>
   </section>
 
-  <section class="info-strip" aria-label="運行情報と地震情報">
-    <div class="dev-card">
-      <div class="dev-label">運行情報</div>
-      <div class="info-main ok">名古屋市営地下鉄・市バス：平常運行</div>
-      <div class="info-sub">12/4 7:58時点。12/6（日）は東区の不発弾処理のため、9:30〜規制解除まで東山線（栄〜池下）・桜通線（太閤通〜今池）が運休予定。市バスの一部も迂回。<a href="https://www.kotsu.city.nagoya.jp/rp/emergency/" target="_blank" rel="noopener">公式運行情報</a></div>
-    </div>
-    <div class="dev-card">
-      <div class="dev-label">地震情報（直近1件）</div>
-      <div class="info-main" id="quakeMain">取得中…</div>
-      <div class="info-sub" id="quakeSub"></div>
-    </div>
-  </section>
-
   <button type="button" class="next-event" id="nextEventBar" aria-label="次の予定。タップで予定タブを開く">
     <span class="next-event-label">次の予定</span>
-    <span class="next-event-main">今日 16:00 ゲムサル打ち合わせ</span>
-    <span class="next-event-note">12/4 7:56時点</span>
+    <span class="next-event-main">今日 19:00 ポケサル</span>
+    <span class="next-event-note">12/5 6:46時点</span>
   </button>
 
   <h1>店舗売上サマリー（軍曹用）</h1>
@@ -684,97 +698,122 @@
   <nav class="tab-nav" aria-label="詳細の切り替え">
     <button type="button" class="tab-btn active" data-tab="panel-dashboard" aria-selected="true">ダッシュボード</button>
     <button type="button" class="tab-btn" data-tab="panel-stores" aria-selected="false">店舗詳細</button>
-    <button type="button" class="tab-btn" data-tab="panel-overview" aria-selected="false">先月比較</button>
-    <button type="button" class="tab-btn" data-tab="panel-weekly" aria-selected="false">週間比較</button>
     <button type="button" class="tab-btn" data-tab="panel-exp" aria-selected="false">経費</button>
+    <button type="button" class="tab-btn" data-tab="panel-weekly" aria-selected="false">週間比較</button>
+    <button type="button" class="tab-btn" data-tab="panel-overview" aria-selected="false">先月比較</button>
     <button type="button" class="tab-btn" data-tab="panel-monthly" aria-selected="false">月別売上</button>
     <button type="button" class="tab-btn" data-tab="panel-schedule" aria-selected="false">予定</button>
-  </nav>
+</nav>
 
-  <div class="tab-panel active" id="panel-dashboard">
+  <div class="tab-panel active" id="panel-dashboard">  <section class="shifts-card" id="todayShifts" data-date="2026-12-05" aria-label="今日の出勤">
+    <h3 class="shifts-title">今日の出勤 12/5（土）</h3>
+    <div class="sh-axis" aria-hidden="true">
+      <span></span>
+      <div class="sh-axis-scale"><span style="left:0">12</span><span style="left:17.6%">15</span><span style="left:35.3%">18</span><span style="left:52.9%">21</span><span style="left:70.6%">翌0</span><span style="left:88.2%">翌3</span><span style="left:100%">翌5</span></div>
+      <span></span>
+    </div>
+
+    <div class="sh-store" data-store="gs">
+      <div class="sh-head">
+        <span class="sh-name"><span class="store-badge badge-gs">GS</span>GS ゲームサルーン</span>
+        <span class="sh-chips"><span class="sh-chip"><span class="ck">目標</span>¥40,000</span><span class="sh-chip"><span class="ck">営業</span>18:30–翌5:00</span><span class="sh-chip">3人</span><span class="sh-chip"><span class="ck">人件費</span>¥26,567</span></span>
+      </div>
+      <div class="sh-rows">
+        <div class="sh-row"><span class="sh-who">あんづ</span><div class="sh-track c-gs"><i style="left:35.3%;width:64.7%"></i></div><span class="sh-when">18–翌5</span></div>
+        <div class="sh-row"><span class="sh-who">こころ</span><div class="sh-track c-gs"><i style="left:64.7%;width:35.3%"></i></div><span class="sh-when">23–翌5</span></div>
+        <div class="sh-row"><span class="sh-who">こまち</span><div class="sh-track c-gs"><i style="left:47.1%;width:35.3%"></i></div><span class="sh-when">20–翌2</span></div>
+      </div>
+    </div>
+
+    <div class="sh-store" data-store="ps">
+      <div class="sh-head">
+        <span class="sh-name"><span class="store-badge badge-ps">PS</span>PS ポケットサルーン</span>
+        <span class="sh-chips"><span class="sh-chip"><span class="ck">目標</span>¥44,737（必要日商ペース）</span><span class="sh-chip"><span class="ck">営業</span>21:00–翌5:00</span><span class="sh-chip">1人</span></span>
+      </div>
+      <div class="sh-rows">
+        <div class="sh-row"><span class="sh-who">はづき</span><div class="sh-track c-ps"><i style="left:52.9%;width:47.1%"></i></div><span class="sh-when">21–翌5</span></div>
+      </div>
+    </div>
+
+    <div class="sh-store" data-store="vs">
+      <div class="sh-head">
+        <span class="sh-name"><span class="store-badge badge-vs">VS</span>VS VSサルーン</span>
+        <span class="sh-chips"><span class="sh-chip"><span class="ck">目標</span>¥36,250（必要日商ペース）</span><span class="sh-chip"><span class="ck">営業</span>21:00–翌5:00</span><span class="sh-chip">2人</span><span class="sh-chip"><span class="ck">人件費</span>¥19,107</span></span>
+      </div>
+      <div class="sh-rows">
+        <div class="sh-row"><span class="sh-who">文山</span><div class="sh-track c-vs"><i style="left:52.9%;width:47.1%"></i></div><span class="sh-when">21–翌5</span></div>
+        <div class="sh-row"><span class="sh-who">さら</span><div class="sh-track c-vs"><i style="left:52.9%;width:47.1%"></i></div><span class="sh-when">21–翌5</span></div>
+      </div>
+    </div>
+
+    <div class="sh-store" data-store="solace">
+      <div class="sh-head">
+        <span class="sh-name"><span class="store-badge badge-solace">SoLaCe</span>SoLaCe ソラス<span class="ref-tag">参考</span></span>
+        <span class="sh-chips"><span class="sh-chip"><span class="ck">営業</span>12:00–翌5:00（土曜）</span><span class="sh-chip">2人</span><span class="sh-chip"><span class="ck">人件費</span>¥14,467</span></span>
+      </div>
+      <div class="sh-rows">
+        <div class="sh-row"><span class="sh-who">よね</span><div class="sh-track c-solace"><i style="left:0;width:47.1%"></i></div><span class="sh-when">12–20</span></div>
+        <div class="sh-row"><span class="sh-who">今井</span><div class="sh-track c-solace"><i style="left:17.6%;width:82.4%"></i></div><span class="sh-when">15–翌5</span></div>
+      </div>
+    </div>
+  </section>
+
+
   <h2>今月（12月）の売上 <span class="en">DASHBOARD</span></h2>
-  <p class="section-note">12/3時点 ・ 経過3日</p>
+  <p class="section-note">12/4時点 ・ 経過4日</p>
 
   <section class="dash-total" aria-label="3店舗合計">
-    <div class="dash-total-label">3店舗合計 ・ 今月累計（2026年12月3日時点）</div>
-    <div class="dash-total-num">¥233,500</div>
-    <div class="dash-total-sub">目標 <strong>¥4,100,000</strong> ／ 達成率 <strong>5.7%</strong> ／ 客数 <strong>49名</strong> ・ 客単価 <strong>¥4,765</strong></div>
-    <div class="bar"><i style="width:5.7%"></i></div>
-    <div class="bar-meta"><span>進捗 5.7%</span><span>目標まで あと ¥3,866,500</span></div>
-    <div class="pace-line"><span class="pl-k">必要ペース（12月3日基準・3店舗分）</span> <span class="pl-v">¥157,699/日</span></div>
-  </section>
-
-  <section class="forecast-card" aria-label="月末着地予測">
-    <div class="forecast-head"><span class="forecast-title">月末着地予測（12月）</span><span style="color:var(--muted);font-size:.92rem">累計 ÷ 経過営業日 × 全営業日で計算（12/3時点）</span></div>
-    <div style="display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;margin-top:6px"><span class="forecast-total">¥2,091,333</span><span>目標 ¥4,100,000 に対して <strong>51.0%</strong> ／ 不足 <strong>¥2,008,667</strong></span><span style="color:var(--warn);font-weight:800">このペースでは目標に届きません</span></div>
-    <div class="bar" style="margin-top:10px"><i style="width:51.0%;background:var(--warn)"></i></div>
-    <div class="forecast-grid">
-      <div class="fc-item"><div>GS ゲームサルーン</div><b>¥971,333</b><div style="color:var(--muted);font-size:.92rem">目標比 44.2% ・ 不足 ¥1,228,667</div><div class="fc-bar"><i style="width:44.2%;background:var(--gs)"></i></div><div style="font-size:.92rem">損益ライン ¥1,650,000 まで あと ¥678,667（着地ベース）</div></div>
-      <div class="fc-item"><div>PS ポケットサルーン</div><b>¥682,333</b><div style="color:var(--muted);font-size:.92rem">目標比 68.2% ・ 不足 ¥317,667</div><div class="fc-bar"><i style="width:68.2%;background:var(--ps)"></i></div><div style="font-size:.92rem">損益ライン ¥800,000 まで あと ¥117,667（着地ベース）</div></div>
-      <div class="fc-item"><div>VS VSサルーン</div><b>¥437,667</b><div style="color:var(--muted);font-size:.92rem">目標比 48.6% ・ 不足 ¥462,333</div><div class="fc-bar"><i style="width:48.6%;background:var(--vs)"></i></div><div style="font-size:.92rem">損益ライン ¥560,000 まで あと ¥122,333（着地ベース）</div></div>
-    </div>
-    <p style="margin:10px 0 0;color:var(--muted);font-size:.9rem">月初3日分の予測のため、実際の着地とは大きくずれる場合があります。SoLaCeはデータなしのため予測なし。</p>
-  </section>
-
-  <section class="ai-card" aria-label="経営状況の要約">
-    <div class="ai-title">経営状況の要約</div>
-    <p class="ai-body" id="aiSummary">12月は3日経過。3店舗合計 ¥233,500、目標の5.7%。<br>このペースだと着地は ¥2,091,333（51.0%）。目標まで ¥2,008,667 不足。<br>店舗別ではPSが最速で、着地 ¥682,333（68.2%）。GSは ¥971,333（44.2%）、VSは ¥437,667（48.6%）。<br>経費は ¥47,210、売上−経費は ¥186,290。ただしVSは経費 ¥31,316（酒類・シーシャの仕入れと人件費）が重く、売上−経費は ¥19,184 のみ。<br>11月はPSだけが目標達成（108.5%）。3店舗合計は85.4%。<br>優先は2つ。GSを必要ペース ¥75,214/日 に近づけること。VSの客数（いま8名）を戻すこと。</p>
-    <div class="ai-tags"><span class="ai-tag">最優先：GS ペース回復</span><span class="ai-tag">VS：客数回復</span><span class="ai-tag">PS：ペース維持</span><span class="ai-tag">経費率 20.2%</span></div>
-  </section>
-
-  <section class="transport-ext" aria-label="JR・名鉄・バス時刻表">
-    <div class="ai-title">JR・名鉄・バスの時刻表</div>
-    <p style="margin:6px 0 0;color:var(--muted);font-size:.92rem">発車時刻は各サイトで確認してください。</p>
-    <div class="transport-grid">
-      <div class="tp-box"><h4>JR東海</h4><p>中央線・東海道線・関西線の時刻表と運行情報。</p><a href="https://railway.jr-central.co.jp/time-table/" target="_blank" rel="noopener">JR東海 時刻表</a><a href="https://trafficinfo.jr-central.co.jp/" target="_blank" rel="noopener">運行情報</a><a href="https://www.google.com/search?q=%E5%90%8D%E5%8F%A4%E5%B1%8B%E9%A7%85+JR+%E6%99%82%E5%88%BB%E8%A1%A8" target="_blank" rel="noopener">Googleで「名古屋駅 JR 時刻表」を検索</a></div>
-      <div class="tp-box"><h4>名鉄</h4><p>名古屋本線・犬山線・常滑線の時刻表と運行情報。</p><a href="https://www.meitetsu.co.jp/railway/timetable/" target="_blank" rel="noopener">名鉄 時刻表</a><a href="https://www.meitetsu.co.jp/emergency/" target="_blank" rel="noopener">運行情報</a><a href="https://www.google.com/search?q=%E5%90%8D%E9%89%84%E5%90%8D%E5%8F%A4%E5%B1%8B%E9%A7%85+%E6%99%82%E5%88%BB%E8%A1%A8" target="_blank" rel="noopener">Googleで「名鉄名古屋駅 時刻表」を検索</a></div>
-      <div class="tp-box"><h4>バス（名古屋市営・名鉄バス）</h4><p>停留所名で検索してください。</p><a href="https://www.kotsu.city.nagoya.jp/" target="_blank" rel="noopener">名古屋市交通局</a><a href="https://www.meitetsu-bus.co.jp/" target="_blank" rel="noopener">名鉄バス</a><a href="https://www.google.com/search?q=%E5%90%8D%E5%8F%A4%E5%B1%8B+%E3%83%90%E3%82%B9+%E6%99%82%E5%88%BB%E8%A1%A8" target="_blank" rel="noopener">Googleで「名古屋 バス 時刻表」を検索</a></div>
-    </div>
+    <div class="dash-total-label">3店舗合計 ・ 今月累計（2026年12月4日時点）</div>
+    <div class="dash-total-num">¥402,100</div>
+    <div class="dash-total-sub">目標 <strong>¥4,100,000</strong> ／ 達成率 <strong>9.8%</strong> ／ 客数 <strong>86名</strong> ・ 客単価 <strong>¥4,676</strong></div>
+    <div class="bar"><i style="width:9.8%"></i></div>
+    <div class="bar-meta"><span>進捗 9.8%</span><span>目標まで あと ¥3,697,900</span></div>
+    <div class="pace-line"><span class="pl-k">必要ペース（12月4日基準・3店舗分）</span> <span class="pl-v">¥156,928/日</span></div>
   </section>
 
   <section class="dash-grid" aria-label="店舗別の今月売上">
     <article class="dash-store">
       <div class="fv-name"><span class="store-badge badge-gs">GS</span>GS ゲームサルーン</div>
-      <div class="dash-label">今月累計（12/3時点）</div>
-      <div class="dash-num">¥94,000</div>
-      <div class="target-line">目標 <strong>¥2,200,000</strong> ・ 達成率 <strong class="rate-gs">4.3%</strong></div>
-      <div class="bar g-gs"><i style="width:4.3%"></i></div>
-      <div class="bar-meta"><span>進捗 4.3%</span><span>目標まで あと ¥2,106,000</span></div>
-      <div class="pace-line"><span class="pl-k">必要ペース（12月3日基準）</span> <span class="pl-v">¥75,214/日</span> <span class="pl-k">・ 残り28営業日</span></div>
+      <div class="dash-label">今月累計（12/4時点）</div>
+      <div class="dash-num">¥149,600</div>
+      <div class="target-line">目標 <strong>¥2,200,000</strong> ・ 達成率 <strong class="rate-gs">6.8%</strong></div>
+      <div class="bar g-gs"><i style="width:6.8%"></i></div>
+      <div class="bar-meta"><span>進捗 6.8%</span><span>目標まで あと ¥2,050,400</span></div>
+      <div class="pace-line"><span class="pl-k">必要ペース（12月4日基準）</span> <span class="pl-v">¥75,941/日</span> <span class="pl-k">・ 残り27営業日</span></div>
       <div class="rows">
-        <div class="row"><span class="k">前日売上（12/3）</span><span class="v">¥36,500</span></div>
-        <div class="row"><span class="k">客数</span><span class="v">19名</span></div>
-        <div class="row"><span class="k">客単価</span><span class="v">¥4,947</span></div>
+        <div class="row"><span class="k">前日売上（12/4）</span><span class="v">¥55,600</span></div>
+        <div class="row"><span class="k">客数</span><span class="v">35名</span></div>
+        <div class="row"><span class="k">客単価</span><span class="v">¥4,274</span></div>
       </div>
     </article>
 
     <article class="dash-store">
       <div class="fv-name"><span class="store-badge badge-ps">PS</span>PS ポケットサルーン</div>
-      <div class="dash-label">今月累計（12/3時点）</div>
-      <div class="dash-num">¥89,000</div>
-      <div class="target-line">目標 <strong>¥1,000,000</strong> ・ 達成率 <strong class="rate-ps">8.9%</strong></div>
-      <div class="bar g-ps"><i style="width:8.9%"></i></div>
-      <div class="bar-meta"><span>進捗 8.9%</span><span>目標まで あと ¥911,000</span></div>
-      <div class="pace-line"><span class="pl-k">必要ペース（12月3日基準）</span> <span class="pl-v">¥45,550/日</span> <span class="pl-k">・ 残り20営業日</span></div>
+      <div class="dash-label">今月累計（12/4時点）</div>
+      <div class="dash-num">¥150,000</div>
+      <div class="target-line">目標 <strong>¥1,000,000</strong> ・ 達成率 <strong class="rate-ps">15.0%</strong></div>
+      <div class="bar g-ps"><i style="width:15%"></i></div>
+      <div class="bar-meta"><span>進捗 15.0%</span><span>目標まで あと ¥850,000</span></div>
+      <div class="pace-line"><span class="pl-k">必要ペース（12月4日基準）</span> <span class="pl-v">¥44,737/日</span> <span class="pl-k">・ 残り19営業日</span></div>
       <div class="rows">
-        <div class="row"><span class="k">前日売上（12/3）</span><span class="v">¥42,000</span></div>
-        <div class="row"><span class="k">客数</span><span class="v">22名</span></div>
-        <div class="row"><span class="k">客単価</span><span class="v">¥4,045</span></div>
+        <div class="row"><span class="k">前日売上（12/4）</span><span class="v">¥61,000</span></div>
+        <div class="row"><span class="k">客数</span><span class="v">35名</span></div>
+        <div class="row"><span class="k">客単価</span><span class="v">¥4,285</span></div>
       </div>
     </article>
 
     <article class="dash-store">
       <div class="fv-name"><span class="store-badge badge-vs">VS</span>VS VSサルーン</div>
-      <div class="dash-label">今月累計（12/3時点）</div>
-      <div class="dash-num">¥50,500</div>
-      <div class="target-line">目標 <strong>¥900,000</strong> ・ 達成率 <strong class="rate-vs">5.6%</strong></div>
-      <div class="bar g-vs"><i style="width:5.6%"></i></div>
-      <div class="bar-meta"><span>進捗 5.6%</span><span>目標まで あと ¥849,500</span></div>
-      <div class="pace-line"><span class="pl-k">必要ペース（12月3日基準）</span> <span class="pl-v">¥36,935/日</span> <span class="pl-k">・ 残り23営業日</span></div>
+      <div class="dash-label">今月累計（12/4時点）</div>
+      <div class="dash-num">¥102,500</div>
+      <div class="target-line">目標 <strong>¥900,000</strong> ・ 達成率 <strong class="rate-vs">11.4%</strong></div>
+      <div class="bar g-vs"><i style="width:11.4%"></i></div>
+      <div class="bar-meta"><span>進捗 11.4%</span><span>目標まで あと ¥797,500</span></div>
+      <div class="pace-line"><span class="pl-k">必要ペース（12月4日基準）</span> <span class="pl-v">¥36,250/日</span> <span class="pl-k">・ 残り22営業日</span></div>
       <div class="rows">
-        <div class="row"><span class="k">前日売上（12/3）</span><span class="v">¥35,500</span></div>
-        <div class="row"><span class="k">客数</span><span class="v">8名</span></div>
-        <div class="row"><span class="k">客単価</span><span class="v">¥6,312</span></div>
+        <div class="row"><span class="k">前日売上（12/4）</span><span class="v">¥52,000</span></div>
+        <div class="row"><span class="k">客数</span><span class="v">16名</span></div>
+        <div class="row"><span class="k">客単価</span><span class="v">¥6,406</span></div>
       </div>
     </article>
 
@@ -789,8 +828,26 @@
     </article>
   </section>
 
+  <section class="forecast-card" aria-label="月末着地予測">
+    <div class="forecast-head"><span class="forecast-title">月末着地予測（12月）</span><span style="color:var(--muted);font-size:.92rem">累計 ÷ 経過営業日 × 全営業日で計算（12/4時点）</span></div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;margin-top:6px"><span class="forecast-total">¥2,688,150</span><span>目標 ¥4,100,000 に対して <strong>65.6%</strong> ／ 不足 <strong>¥1,411,850</strong></span><span style="color:var(--warn);font-weight:800">このペースでは目標に届きません</span></div>
+    <div class="bar" style="margin-top:10px"><i style="width:65.6%;background:var(--warn)"></i></div>
+    <div class="forecast-grid">
+      <div class="fc-item"><div>GS ゲームサルーン</div><b>¥1,159,400</b><div style="color:var(--muted);font-size:.92rem">目標比 53% ・ 不足 ¥1,040,600</div><div class="fc-bar"><i style="width:53%;background:var(--gs)"></i></div><div style="font-size:.92rem">損益ライン ¥1,650,000 まで あと ¥490,600（着地ベース）</div></div>
+      <div class="fc-item"><div>PS ポケットサルーン</div><b>¥862,500</b><div style="color:var(--muted);font-size:.92rem">目標比 86% ・ 不足 ¥137,500</div><div class="fc-bar"><i style="width:86%;background:var(--ps)"></i></div><div style="font-size:.92rem">損益ライン ¥800,000 は着地ベースで達成（¥62,500 超過）</div></div>
+      <div class="fc-item"><div>VS VSサルーン</div><b>¥666,250</b><div style="color:var(--muted);font-size:.92rem">目標比 74% ・ 不足 ¥233,750</div><div class="fc-bar"><i style="width:74%;background:var(--vs)"></i></div><div style="font-size:.92rem">損益ライン ¥560,000 は着地ベースで達成（¥106,250 超過）</div></div>
+    </div>
+    <p style="margin:10px 0 0;color:var(--muted);font-size:.9rem">月初4日分の予測のため、実際の着地とは大きくずれる場合があります。SoLaCeはデータなしのため予測なし。</p>
+  </section>
+
+  <section class="ai-card" aria-label="経営状況の要約">
+    <div class="ai-title">経営状況の要約</div>
+    <p class="ai-body" id="aiSummary">12月は4日経過。3店舗合計 ¥402,100、目標の9.8%。<br>このペースだと着地は ¥2,688,150（65.6%）、目標まで ¥1,411,850 不足。<br>店舗別ではPSが最速で着地 ¥862,500（86%）。GSは ¥1,159,400（53%）、VSは ¥666,250（74%）。<br>経費は ¥105,320、売上−経費は ¥296,780。<br>12/4は3店舗とも好調で日商合計 ¥168,600（GS ¥55,600／PS ¥61,000／VS ¥52,000）。<br>11月はPSだけが目標達成（108.5%）、3店舗合計は85.4%。</p>
+    <div class="ai-tags"><span class="ai-tag">最優先：GS ペース回復（必要ペース ¥75,941/日）</span><span class="ai-tag">経費率 26.2%</span></div>
+  </section>
+
   <section class="today-stores" aria-label="今日の店舗">
-    <h3 class="ts-title">今日の店舗（12/4）</h3>
+    <h3 class="ts-title">今日の店舗（12/5）</h3>
     <ul class="ts-list">
       <li><span class="ts-name"><span class="store-badge badge-gs">GS</span>GS ゲームサルーン</span><span class="ts-state">通常営業（18:30〜翌5:00）</span></li>
       <li><span class="ts-name"><span class="store-badge badge-ps">PS</span>PS ポケットサルーン</span><span class="ts-state">通常営業（21:00〜翌5:00）</span></li>
@@ -802,37 +859,60 @@
   <section class="health-card" aria-label="健康サマリー">
     <span class="health-title">健康サマリー</span>
     <div class="health-day">
-      <div class="health-date">2026年12月3日（木）の確定値</div>
+      <div class="health-date">2026年12月4日（金）の確定値</div>
       <div class="health-grid">
-        <div class="health-item"><span class="hk">睡眠</span><span class="hv">6.1時間</span><span class="hn">実際に眠った時間のみ</span></div>
-        <div class="health-item"><span class="hk">SpO2最低</span><span class="hv">86%</span></div>
-        <div class="health-item"><span class="hk">歩数</span><span class="hv">5,230歩</span></div>
-        <div class="health-item"><span class="hk">安静時心拍</span><span class="hv">54</span></div>
-        <div class="health-item"><span class="hk">HRV</span><span class="hv">56.2ms</span></div>
+        <div class="health-item"><span class="hk">睡眠</span><span class="hv">3.5時間</span><span class="hn">実際に眠った時間のみ</span></div>
+        <div class="health-item"><span class="hk">SpO2最低</span><span class="hv">92%</span></div>
+        <div class="health-item"><span class="hk">歩数</span><span class="hv">11,056歩</span></div>
+        <div class="health-item"><span class="hk">安静時心拍</span><span class="hv">68</span></div>
+        <div class="health-item"><span class="hk">HRV</span><span class="hv">57.6ms</span></div>
       </div>
+    </div>
+  </section>
+
+  <section class="transport-ext" aria-label="JR・名鉄・バス時刻表">
+    <div class="ai-title">JR・名鉄・バスの時刻表</div>
+    <p style="margin:6px 0 0;color:var(--muted);font-size:.92rem">発車時刻は各サイトで確認してください。</p>
+    <div class="transport-grid">
+      <div class="tp-box"><h4>JR東海</h4><p>中央線・東海道線・関西線の時刻表と運行情報。</p><a href="https://railway.jr-central.co.jp/time-table/" target="_blank" rel="noopener">JR東海 時刻表</a><a href="https://trafficinfo.jr-central.co.jp/" target="_blank" rel="noopener">運行情報</a><a href="https://www.google.com/search?q=%E5%90%8D%E5%8F%A4%E5%B1%8B%E9%A7%85+JR+%E6%99%82%E5%88%BB%E8%A1%A8" target="_blank" rel="noopener">Googleで「名古屋駅 JR 時刻表」を検索</a></div>
+      <div class="tp-box"><h4>名鉄</h4><p>名古屋本線・犬山線・常滑線の時刻表と運行情報。</p><a href="https://www.meitetsu.co.jp/railway/timetable/" target="_blank" rel="noopener">名鉄 時刻表</a><a href="https://www.meitetsu.co.jp/emergency/" target="_blank" rel="noopener">運行情報</a><a href="https://www.google.com/search?q=%E5%90%8D%E9%89%84%E5%90%8D%E5%8F%A4%E5%B1%8B%E9%A7%85+%E6%99%82%E5%88%BB%E8%A1%A8" target="_blank" rel="noopener">Googleで「名鉄名古屋駅 時刻表」を検索</a></div>
+      <div class="tp-box"><h4>バス（名古屋市営・名鉄バス）</h4><p>停留所名で検索してください。</p><a href="https://www.kotsu.city.nagoya.jp/" target="_blank" rel="noopener">名古屋市交通局</a><a href="https://www.meitetsu-bus.co.jp/" target="_blank" rel="noopener">名鉄バス</a><a href="https://www.google.com/search?q=%E5%90%8D%E5%8F%A4%E5%B1%8B+%E3%83%90%E3%82%B9+%E6%99%82%E5%88%BB%E8%A1%A8" target="_blank" rel="noopener">Googleで「名古屋 バス 時刻表」を検索</a></div>
+    </div>
+  </section>
+
+  <section class="info-strip" aria-label="運行情報と地震情報">
+    <div class="dev-card">
+      <div class="dev-label">運行情報</div>
+      <div class="info-main ok">名古屋市営地下鉄・市バス：平常運行</div>
+      <div class="info-sub">12/5 6:47時点。12/6（日）は東区の不発弾処理のため、9:30〜規制解除まで東山線（栄〜池下）・桜通線（太閤通〜今池）が運休予定。市バスの一部も迂回。<a href="https://www.kotsu.city.nagoya.jp/rp/emergency/" target="_blank" rel="noopener">公式運行情報</a></div>
+    </div>
+    <div class="dev-card">
+      <div class="dev-label">地震情報（直近1件）</div>
+      <div class="info-main" id="quakeMain">取得中…</div>
+      <div class="info-sub" id="quakeSub"></div>
     </div>
   </section>
 
   <section class="horo-card" aria-label="今日の星占い 蟹座">
     <div class="horo-head">
       <span class="horo-title"><span class="horo-sign" aria-hidden="true">♋</span>今日の星占い ・ 蟹座</span>
-      <span class="horo-rank">12星座中 7位</span>
+      <span class="horo-rank">12星座中 2位</span>
     </div>
-    <div class="horo-date">2026年12月4日（金）</div>
-    <p class="horo-comment">人に寄り添う力が高まる日。過去の経験が、誰かを励ます言葉になりそうです。ただし相手の問題まで背負い込まないこと。話を聞いたあと、自分にできることを1つだけ考えるのがよさそう。</p>
-    <div class="horo-source">出典：マイナビニュース 12星座占いランキング（TOKYO FM＋）・2026年12月4日</div>
+    <div class="horo-date">2026年12月5日（土）</div>
+    <p class="horo-comment">趣味やクリエイティブな活動に情熱を注げる日です。純粋に楽しいと思えることに時間を使ってみましょう。ワクワクする笑顔と自由な表現が、素晴らしい幸運を引き寄せてくれますよ。</p>
+    <div class="horo-source">出典：radiko news 12星座占いランキング（TOKYO FM＋）・2026年12月5日</div>
   </section>
 
   </div>
 
   <div class="tab-panel" id="panel-overview">
-  <p class="lead">12月は<strong>12/3時点の途中経過</strong>、11月は<strong>確定値</strong>。SoLaCeの11月 ¥476,500 は参考値（合計には含まない）。</p>
+  <p class="lead">12月は<strong>12/4時点の途中経過</strong>、11月は<strong>確定値</strong>。SoLaCeの11月 ¥476,500 は参考値（合計には含まない）。</p>
 
   <section class="kpis" aria-label="全体サマリー">
     <div class="kpi">
-      <div class="kpi-label">12月 3店舗売上（12/3時点・途中）</div>
-      <div class="big-num">¥233,500</div>
-      <div class="kpi-sub">GS ¥94,000 ＋ PS ¥89,000 ＋ VS ¥50,500 ／ 目標 <strong>¥4,100,000</strong>・<strong>5.7%</strong>・客数 <strong>49名</strong>・客単価 <strong>¥4,765</strong></div>
+      <div class="kpi-label">12月 3店舗売上（12/4時点・途中）</div>
+      <div class="big-num">¥402,100</div>
+      <div class="kpi-sub">GS ¥149,600 ＋ PS ¥150,000 ＋ VS ¥102,500 ／ 目標 <strong>¥4,100,000</strong>・<strong>9.8%</strong>・客数 <strong>86名</strong>・客単価 <strong>¥4,676</strong></div>
     </div>
     <div class="kpi">
       <div class="kpi-label">11月 3店舗 売上（確定）</div>
@@ -840,9 +920,9 @@
       <div class="kpi-sub">GS ¥1,517,050（<strong>84.3%</strong>） ＋ PS ¥976,200（<strong>108.5%</strong>） ＋ VS ¥497,200（<strong>62.2%</strong>） ／ <strong>85.4%</strong></div>
     </div>
     <div class="kpi">
-      <div class="kpi-label">12月 経費（3店舗・12/3時点）</div>
-      <div class="big-num">¥47,210</div>
-      <div class="kpi-sub">売上 ¥233,500 − 経費 ¥47,210 ＝ <strong>¥186,290</strong>。経費率 <strong>20.2%</strong> ／ 仕入れ原価率 <strong>12.7%</strong></div>
+      <div class="kpi-label">12月 経費（3店舗・12/4時点）</div>
+      <div class="big-num">¥105,320</div>
+      <div class="kpi-sub">売上 ¥402,100 − 経費 ¥105,320 ＝ <strong>¥296,780</strong>。経費率 <strong>26.2%</strong> ／ 仕入れ原価率 <strong>13.4%</strong></div>
     </div>
   </section>
 
@@ -851,89 +931,89 @@
   <div class="card-section" style="padding:0;overflow:hidden">
   <div class="table-wrap">
     <table>
-      <thead><tr><th>店舗</th><th>先月（11月・確定）</th><th>今月（12月・12/3時点）</th><th>11月 客数（10月）</th><th>11月 客単価（10月）</th><th>差額</th><th>前月比</th></tr></thead>
+      <thead><tr><th>店舗</th><th>先月（11月・確定）</th><th>今月（12月・12/4時点）</th><th>11月 客数（10月）</th><th>11月 客単価（10月）</th><th>差額</th><th>前月比</th></tr></thead>
       <tbody>
-        <tr><td>GS ゲームサルーン</td><td data-l="先月（11月・確定）">¥1,517,050（達成率 84.3%）</td><td data-l="今月（12月・12/3時点）">¥94,000（達成率 4.3%）</td><td data-l="11月 客数（10月）">296名（300名）</td><td data-l="11月 客単価（10月）">¥5,125（¥5,333）</td><td data-l="差額">—</td><td data-l="前月比">—</td></tr>
-        <tr><td>PS ポケットサルーン</td><td data-l="先月（11月・確定）">¥976,200（達成率 108.5%）</td><td data-l="今月（12月・12/3時点）">¥89,000（達成率 8.9%）</td><td data-l="11月 客数（10月）">166名（191名）</td><td data-l="11月 客単価（10月）">¥5,880（¥5,939）</td><td data-l="差額">—</td><td data-l="前月比">—</td></tr>
-        <tr><td>VS VSサルーン</td><td data-l="先月（11月・確定）">¥497,200（達成率 62.2%）</td><td data-l="今月（12月・12/3時点）">¥50,500（達成率 5.6%）</td><td data-l="11月 客数（10月）">122名（157名）</td><td data-l="11月 客単価（10月）">¥4,075（¥4,589）</td><td data-l="差額">—</td><td data-l="前月比">—</td></tr>
+        <tr><td>GS ゲームサルーン</td><td data-l="先月（11月・確定）">¥1,517,050（達成率 84.3%）</td><td data-l="今月（12月・12/4時点）">¥149,600（達成率 6.8%）</td><td data-l="11月 客数（10月）">296名（300名）</td><td data-l="11月 客単価（10月）">¥5,125（¥5,333）</td><td data-l="差額">—</td><td data-l="前月比">—</td></tr>
+        <tr><td>PS ポケットサルーン</td><td data-l="先月（11月・確定）">¥976,200（達成率 108.5%）</td><td data-l="今月（12月・12/4時点）">¥150,000（達成率 15.0%）</td><td data-l="11月 客数（10月）">166名（191名）</td><td data-l="11月 客単価（10月）">¥5,880（¥5,939）</td><td data-l="差額">—</td><td data-l="前月比">—</td></tr>
+        <tr><td>VS VSサルーン</td><td data-l="先月（11月・確定）">¥497,200（達成率 62.2%）</td><td data-l="今月（12月・12/4時点）">¥102,500（達成率 11.4%）</td><td data-l="11月 客数（10月）">122名（157名）</td><td data-l="11月 客単価（10月）">¥4,075（¥4,589）</td><td data-l="差額">—</td><td data-l="前月比">—</td></tr>
       </tbody>
-      <tfoot><tr><td>3店舗合計</td><td data-l="先月（11月・確定）">¥2,990,450（達成率 85.4%）</td><td data-l="今月（12月・12/3時点）">¥233,500（達成率 5.7%）</td><td data-l="11月 客数（10月）">584名（648名）</td><td data-l="11月 客単価（10月）">¥5,121（¥5,332）</td><td data-l="差額">—</td><td data-l="前月比">—</td></tr></tfoot>
+      <tfoot><tr><td>3店舗合計</td><td data-l="先月（11月・確定）">¥2,990,450（達成率 85.4%）</td><td data-l="今月（12月・12/4時点）">¥402,100（達成率 9.8%）</td><td data-l="11月 客数（10月）">584名（648名）</td><td data-l="11月 客単価（10月）">¥5,121（¥5,332）</td><td data-l="差額">—</td><td data-l="前月比">—</td></tr></tfoot>
     </table>
   </div>
   </div>
-  <p class="foot-note">12月の客数：GS 19名 ／ PS 22名 ／ VS 8名（計49名）。客単価：GS ¥4,947 ／ PS ¥4,045 ／ VS ¥6,312</p>
+  <p class="foot-note">12月の客数：GS 35名 ／ PS 35名 ／ VS 16名（計86名）。客単価：GS ¥4,274 ／ PS ¥4,285 ／ VS ¥6,406</p>
 
   </div>
 
   <div class="tab-panel" id="panel-stores">
   <h2>店舗別 — 今月 <span class="en">DECEMBER</span></h2>
-  <p class="section-note">12/3時点 ・ 経過3日</p>
+  <p class="section-note">12/4時点 ・ 経過4日</p>
 
   <section class="stores">
     <!-- GS -->
     <article class="store">
       <div class="store-head">
         <div><span class="store-badge badge-gs">GS</span><div class="store-name">GS ゲームサルーン</div><div class="store-area">錦3丁目 ・ 旗艦店</div></div>
-        <span class="pace warn">12/3時点・途中</span>
+        <span class="pace warn">12/4時点・途中</span>
       </div>
-      <div class="store-sales">¥94,000 <small>/ 12月 累計</small></div>
-      <div class="target-line">目標 ¥2,200,000 ・ 達成率 <strong>4.3%</strong>（12/3時点）</div>
-      <div class="bar warn"><i style="width:4.3%"></i></div>
-      <div class="bar-meta"><span>進捗 4.3%</span><span>経過 3日／全31営業日</span></div>
+      <div class="store-sales">¥149,600 <small>/ 12月 累計</small></div>
+      <div class="target-line">目標 ¥2,200,000 ・ 達成率 <strong>6.8%</strong>（12/4時点）</div>
+      <div class="bar warn"><i style="width:6.8%"></i></div>
+      <div class="bar-meta"><span>進捗 6.8%</span><span>経過 4日／全31営業日</span></div>
       <div class="rows">
-        <div class="row"><span class="k">今月 客数・客単価</span><span class="v">19名 ・ ¥4,947</span></div>
-        <div class="row"><span class="k">着地予測</span><span class="v">¥971,333（目標比 44.2%）</span></div>
-        <div class="row"><span class="k">目標 ¥2,200,000 まで</span><span class="v">あと ¥2,106,000</span></div>
-        <div class="row"><span class="k">損益ライン ¥1,650,000 まで</span><span class="v">あと ¥678,667（着地ベース）</span></div>
-        <div class="row"><span class="k">12月 経費</span><span class="v">¥10,305（売上−経費 ¥83,695）</span></div>
+        <div class="row"><span class="k">今月 客数・客単価</span><span class="v">35名 ・ ¥4,274</span></div>
+        <div class="row"><span class="k">着地予測</span><span class="v">¥1,159,400（目標比 53%）</span></div>
+        <div class="row"><span class="k">目標 ¥2,200,000 まで</span><span class="v">あと ¥2,050,400</span></div>
+        <div class="row"><span class="k">損益ライン ¥1,650,000 まで</span><span class="v">あと ¥490,600（着地ベース）</span></div>
+        <div class="row"><span class="k">12月 経費</span><span class="v">¥16,428（売上−経費 ¥133,172）</span></div>
         <div class="row"><span class="k">先月（11月確定）</span><span class="v">¥1,517,050（達成率 84.3%）</span></div>
         <div class="row"><span class="k">11月 客数・客単価（確定）</span><span class="v">296名 ・ ¥5,125</span></div>
       </div>
-      <div class="verdict"><strong>要点</strong>着地 ¥971,333（44.2%）・必要 ¥75,214/日</div>
+      <div class="verdict"><strong>要点</strong>着地 ¥1,159,400（53%）・必要 ¥75,941/日</div>
     </article>
 
     <!-- PS -->
     <article class="store">
       <div class="store-head">
         <div><span class="store-badge badge-ps">PS</span><div class="store-name">PS ポケットサルーン</div><div class="store-area">岡崎市 ・ 平成レトロBAR</div></div>
-        <span class="pace warn">12/3時点・途中</span>
+        <span class="pace warn">12/4時点・途中</span>
       </div>
-      <div class="store-sales">¥89,000 <small>/ 12月 累計</small></div>
-      <div class="target-line">目標 ¥1,000,000 ・ 達成率 <strong>8.9%</strong>（12/3時点）</div>
-      <div class="bar warn"><i style="width:8.9%"></i></div>
-      <div class="bar-meta"><span>進捗 8.9%</span><span>経過 3日／全23営業日</span></div>
+      <div class="store-sales">¥150,000 <small>/ 12月 累計</small></div>
+      <div class="target-line">目標 ¥1,000,000 ・ 達成率 <strong>15.0%</strong>（12/4時点）</div>
+      <div class="bar warn"><i style="width:15%"></i></div>
+      <div class="bar-meta"><span>進捗 15.0%</span><span>経過 4日／全23営業日</span></div>
       <div class="rows">
-        <div class="row"><span class="k">今月 客数・客単価</span><span class="v">22名 ・ ¥4,045</span></div>
-        <div class="row"><span class="k">着地予測</span><span class="v">¥682,333（目標比 68.2%）</span></div>
-        <div class="row"><span class="k">目標 ¥1,000,000 まで</span><span class="v">あと ¥911,000</span></div>
-        <div class="row"><span class="k">損益ライン ¥800,000 まで</span><span class="v">あと ¥117,667（着地ベース）</span></div>
-        <div class="row"><span class="k">12月 経費</span><span class="v">¥5,589（売上−経費 ¥83,411）</span></div>
+        <div class="row"><span class="k">今月 客数・客単価</span><span class="v">35名 ・ ¥4,285</span></div>
+        <div class="row"><span class="k">着地予測</span><span class="v">¥862,500（目標比 86%）</span></div>
+        <div class="row"><span class="k">目標 ¥1,000,000 まで</span><span class="v">あと ¥850,000</span></div>
+        <div class="row"><span class="k">損益ライン ¥800,000</span><span class="v">着地ベースで達成（¥62,500 超過）</span></div>
+        <div class="row"><span class="k">12月 経費</span><span class="v">¥43,011（売上−経費 ¥106,989）</span></div>
         <div class="row"><span class="k">先月（11月確定）</span><span class="v">¥976,200（達成率 108.5%）</span></div>
         <div class="row"><span class="k">11月 客数・客単価（確定）</span><span class="v">166名 ・ ¥5,880</span></div>
       </div>
-      <div class="verdict"><strong>要点</strong>着地 ¥682,333（68.2%）・必要 ¥45,550/日 ／ 11月は唯一目標達成</div>
+      <div class="verdict"><strong>要点</strong>着地 ¥862,500（86%）・必要 ¥44,737/日 ／ 11月は唯一目標達成</div>
     </article>
 
     <!-- VS -->
     <article class="store">
       <div class="store-head">
         <div><span class="store-badge badge-vs">VS</span><div class="store-name">VS VSサルーン</div><div class="store-area">錦3丁目 ・ 水曜定休</div></div>
-        <span class="pace warn">12/3時点・途中</span>
+        <span class="pace warn">12/4時点・途中</span>
       </div>
-      <div class="store-sales">¥50,500 <small>/ 12月 累計</small></div>
-      <div class="target-line">目標 ¥900,000 ・ 達成率 <strong>5.6%</strong>（12/3時点）</div>
-      <div class="bar warn"><i style="width:5.6%"></i></div>
-      <div class="bar-meta"><span>進捗 5.6%</span><span>経過 3日／全26営業日</span></div>
+      <div class="store-sales">¥102,500 <small>/ 12月 累計</small></div>
+      <div class="target-line">目標 ¥900,000 ・ 達成率 <strong>11.4%</strong>（12/4時点）</div>
+      <div class="bar warn"><i style="width:11.4%"></i></div>
+      <div class="bar-meta"><span>進捗 11.4%</span><span>経過 4日／全26営業日</span></div>
       <div class="rows">
-        <div class="row"><span class="k">今月 客数・客単価</span><span class="v">8名 ・ ¥6,312</span></div>
-        <div class="row"><span class="k">着地予測</span><span class="v">¥437,667（目標比 48.6%）</span></div>
-        <div class="row"><span class="k">目標 ¥900,000 まで</span><span class="v">あと ¥849,500</span></div>
-        <div class="row"><span class="k">損益ライン ¥560,000 まで</span><span class="v">あと ¥122,333（着地ベース）</span></div>
-        <div class="row"><span class="k">12月 経費</span><span class="v">¥31,316（売上−経費 ¥19,184）</span></div>
+        <div class="row"><span class="k">今月 客数・客単価</span><span class="v">16名 ・ ¥6,406</span></div>
+        <div class="row"><span class="k">着地予測</span><span class="v">¥666,250（目標比 74%）</span></div>
+        <div class="row"><span class="k">目標 ¥900,000 まで</span><span class="v">あと ¥797,500</span></div>
+        <div class="row"><span class="k">損益ライン ¥560,000</span><span class="v">着地ベースで達成（¥106,250 超過）</span></div>
+        <div class="row"><span class="k">12月 経費</span><span class="v">¥45,881（売上−経費 ¥56,619）</span></div>
         <div class="row"><span class="k">先月（11月確定）</span><span class="v">¥497,200（達成率 62.2%）</span></div>
         <div class="row"><span class="k">11月 客数・客単価（確定）</span><span class="v">122名 ・ ¥4,075</span></div>
       </div>
-      <div class="verdict"><strong>要点</strong>着地 ¥437,667（48.6%）・必要 ¥36,935/日 ／ 水曜定休のはずが、12/2・12/3とも営業していた</div>
+      <div class="verdict"><strong>要点</strong>着地 ¥666,250（74%）・必要 ¥36,250/日</div>
     </article>
   </section>
 
@@ -950,12 +1030,12 @@
     <table>
       <thead><tr><th>店舗</th><th>11月 確定</th><th>11月 客数（10月）</th><th>11月 客単価（10月）</th><th>12月 累計</th><th>12月 目標</th><th>目標進捗</th><th>着地予測</th></tr></thead>
       <tbody>
-        <tr><td>GS ゲームサルーン</td><td data-l="11月 確定">¥1,517,050（84.3%）</td><td data-l="11月 客数（10月）">296名（300名）</td><td data-l="11月 客単価（10月）">¥5,125（¥5,333）</td><td data-l="12月 累計">¥94,000</td><td data-l="12月 目標">¥2,200,000</td><td data-l="目標進捗">4.3%</td><td data-l="着地予測">¥971,333</td></tr>
-        <tr><td>PS ポケットサルーン</td><td data-l="11月 確定">¥976,200（108.5%）</td><td data-l="11月 客数（10月）">166名（191名）</td><td data-l="11月 客単価（10月）">¥5,880（¥5,939）</td><td data-l="12月 累計">¥89,000</td><td data-l="12月 目標">¥1,000,000</td><td data-l="目標進捗">8.9%</td><td data-l="着地予測">¥682,333</td></tr>
-        <tr><td>VS VSサルーン</td><td data-l="11月 確定">¥497,200（62.2%）</td><td data-l="11月 客数（10月）">122名（157名）</td><td data-l="11月 客単価（10月）">¥4,075（¥4,589）</td><td data-l="12月 累計">¥50,500</td><td data-l="12月 目標">¥900,000</td><td data-l="目標進捗">5.6%</td><td data-l="着地予測">¥437,667</td></tr>
+        <tr><td>GS ゲームサルーン</td><td data-l="11月 確定">¥1,517,050（84.3%）</td><td data-l="11月 客数（10月）">296名（300名）</td><td data-l="11月 客単価（10月）">¥5,125（¥5,333）</td><td data-l="12月 累計">¥149,600</td><td data-l="12月 目標">¥2,200,000</td><td data-l="目標進捗">6.8%</td><td data-l="着地予測">¥1,159,400</td></tr>
+        <tr><td>PS ポケットサルーン</td><td data-l="11月 確定">¥976,200（108.5%）</td><td data-l="11月 客数（10月）">166名（191名）</td><td data-l="11月 客単価（10月）">¥5,880（¥5,939）</td><td data-l="12月 累計">¥150,000</td><td data-l="12月 目標">¥1,000,000</td><td data-l="目標進捗">15.0%</td><td data-l="着地予測">¥862,500</td></tr>
+        <tr><td>VS VSサルーン</td><td data-l="11月 確定">¥497,200（62.2%）</td><td data-l="11月 客数（10月）">122名（157名）</td><td data-l="11月 客単価（10月）">¥4,075（¥4,589）</td><td data-l="12月 累計">¥102,500</td><td data-l="12月 目標">¥900,000</td><td data-l="目標進捗">11.4%</td><td data-l="着地予測">¥666,250</td></tr>
         <tr><td>SoLaCe（ソラス）※参考値</td><td data-l="11月 確定">¥476,500（59.6%・11月確定）</td><td data-l="11月 客数（10月）">—（データなし）</td><td data-l="11月 客単価（10月）">—（データなし）</td><td data-l="12月 累計">未取得</td><td data-l="12月 目標">¥1,100,000</td><td data-l="目標進捗">—</td><td data-l="着地予測">—</td></tr>
       </tbody>
-      <tfoot><tr><td>3店舗 合計</td><td data-l="11月 確定">¥2,990,450（85.4%）</td><td data-l="11月 客数（10月）">584名（648名）</td><td data-l="11月 客単価（10月）">¥5,121（¥5,332）</td><td data-l="12月 累計">¥233,500</td><td data-l="12月 目標">¥4,100,000</td><td data-l="目標進捗">5.7%</td><td data-l="着地予測">—</td></tr></tfoot>
+      <tfoot><tr><td>3店舗 合計</td><td data-l="11月 確定">¥2,990,450（85.4%）</td><td data-l="11月 客数（10月）">584名（648名）</td><td data-l="11月 客単価（10月）">¥5,121（¥5,332）</td><td data-l="12月 累計">¥402,100</td><td data-l="12月 目標">¥4,100,000</td><td data-l="目標進捗">9.8%</td><td data-l="着地予測">¥2,688,150</td></tr></tfoot>
     </table>
   </div>
   </div>
@@ -967,7 +1047,7 @@
   <h2>週間売上比較（日〜土） <span class="en">WEEKLY</span></h2>
   <p class="section-note">日〜土で集計。合計と前週比は3店舗のみ。第5週は途中経過。</p>
 
-  <div class="chart-card" role="img" aria-label="週ごとの3店舗合計売上の積み上げ棒グラフ。第1週55万8800円、第2週78万8400円で前週比プラス41.1パーセント、第3週84万8200円でプラス7.6パーセント、第4週72万2800円でマイナス14.8パーセント、第5週は途中経過で30万5750円。店舗別内訳はGS・PS・VSの積み上げで表示。SoLaCeは参考値として別棒で表示し、合計には含まない。第5週のSoLaCeは未取得。">
+  <div class="chart-card" role="img" aria-label="週ごとの3店舗合計売上の積み上げ棒グラフ。第1週55万8800円、第2週78万8400円で前週比プラス41.1パーセント、第3週84万8200円でプラス7.6パーセント、第4週72万2800円でマイナス14.8パーセント、第5週は途中経過で47万4350円。店舗別内訳はGS・PS・VSの積み上げで表示。SoLaCeは参考値として別棒で表示し、合計には含まない。第5週のSoLaCeは11月分のみ1万4500円で、12月分は未取得。">
     <div class="chart-head">
       <span class="chart-title">週別売上グラフ（3店舗合計・積み上げ）</span>
       <span class="chart-sub">上＝合計 ／ 中＝店舗別（万円）</span>
@@ -1054,19 +1134,20 @@
         <text class="week-date" x="724" y="493" font-size="14">11/22〜11/28</text>
         <text class="wow-label down" x="724" y="518" font-size="15">前週比 −14.8%</text>
 
-        <!-- W5 total 305,750 (partial, thru 12/3) : GS 128,650 / PS 89,000 / VS 88,100 ; SoLaCe not obtained -->
-        <rect class="seg-gs" x="840" y="388.5" width="88" height="51.5" rx="3"></rect>
-        <rect class="seg-ps" x="840" y="352.9" width="88" height="35.6"></rect>
-        <rect class="seg-vs" x="840" y="317.7" width="88" height="35.2"></rect>
-        <rect class="partial-outline" x="840" y="317.7" width="88" height="122.3" rx="3"></rect>
-        <text class="seg-label" x="884" y="419" font-size="14">12.9万</text>
-        <text class="seg-label" x="884" y="376" font-size="14">8.9万</text>
-        <text class="seg-label-light" x="884" y="340" font-size="14">8.8万</text>
-        <text class="total-label" x="884" y="300" font-size="21">¥305,750</text>
-        <text class="solace-label" x="952" y="424" font-size="12">未取得</text>
+        <!-- W5 total 474,350 (partial, thru 12/4) : GS 184,250 / PS 150,000 / VS 140,100 ; SoLaCe 14,500 (Nov portion only) -->
+        <rect class="seg-gs" x="840" y="366.3" width="88" height="73.7" rx="3"></rect>
+        <rect class="seg-ps" x="840" y="306.3" width="88" height="60"></rect>
+        <rect class="seg-vs" x="840" y="250.3" width="88" height="56"></rect>
+        <rect class="partial-outline" x="840" y="250.3" width="88" height="189.7" rx="3"></rect>
+        <text class="seg-label" x="884" y="407" font-size="15">18.4万</text>
+        <text class="seg-label" x="884" y="340" font-size="15">15.0万</text>
+        <text class="seg-label-light" x="884" y="282" font-size="14">14.0万</text>
+        <text class="total-label" x="884" y="233" font-size="21">¥474,350</text>
+        <rect x="936" y="434.2" width="32" height="5.8" fill="url(#solaceHatch)" stroke="#b9cbdd" stroke-width="1.5"></rect>
+        <text class="solace-label" x="952" y="424" font-size="12">¥14,500</text>
         <text class="week-label" x="884" y="470" font-size="18">第5週（途中）</text>
         <text class="week-date" x="884" y="493" font-size="14">11/29〜12/5</text>
-        <text class="wow-label ref" x="884" y="518" font-size="15">前週比 −57.7%（参考）</text>
+        <text class="wow-label ref" x="884" y="518" font-size="15">前週比 −34.4%（参考）</text>
 
         <line class="base-line" x1="80" y1="440" x2="980" y2="440"></line>
       </svg>
@@ -1079,11 +1160,11 @@
           <tr><td>第2週 11/8〜11/14</td><td data-l="GS">¥377,700</td><td data-l="PS">¥324,700</td><td data-l="VS">¥86,000</td><td data-l="3店舗合計" class="cs-total">¥788,400</td><td data-l="前週比">+41.1%</td><td data-l="SoLaCe（参考）">¥110,300</td></tr>
           <tr><td>第3週 11/15〜11/21</td><td data-l="GS">¥527,200</td><td data-l="PS">¥204,000</td><td data-l="VS">¥117,000</td><td data-l="3店舗合計" class="cs-total">¥848,200</td><td data-l="前週比">+7.6%</td><td data-l="SoLaCe（参考）">¥91,800</td></tr>
           <tr><td>第4週 11/22〜11/28</td><td data-l="GS">¥383,800</td><td data-l="PS">¥185,900</td><td data-l="VS">¥153,100</td><td data-l="3店舗合計" class="cs-total">¥722,800</td><td data-l="前週比">−14.8%</td><td data-l="SoLaCe（参考）">¥186,400</td></tr>
-          <tr><td>第5週 11/29〜12/5（途中経過）</td><td data-l="GS">¥128,650</td><td data-l="PS">¥89,000</td><td data-l="VS">¥88,100</td><td data-l="3店舗合計" class="cs-total">¥305,750</td><td data-l="前週比">−57.7%（参考値）</td><td data-l="SoLaCe（参考）">未取得</td></tr>
+          <tr><td>第5週 11/29〜12/5（途中経過）</td><td data-l="GS">¥184,250</td><td data-l="PS">¥150,000</td><td data-l="VS">¥140,100</td><td data-l="3店舗合計" class="cs-total">¥474,350</td><td data-l="前週比">−34.4%（参考値）</td><td data-l="SoLaCe（参考）">¥14,500（11月分のみ）</td></tr>
         </tbody>
       </table>
     </div>
-    <p class="foot-note">SoLaCeは別棒で表示（合計には含まない）。第5週は未取得。</p>
+    <p class="foot-note">SoLaCeは別棒で表示（合計には含まない）。第5週のSoLaCeは11月分のみ ¥14,500、12月分は未取得。</p>
   </div>
 
   <p class="detail-head">日別内訳</p>
@@ -1168,70 +1249,75 @@
   <div class="week">
     <div class="week-head">
       <span class="week-title">第5週　11/29（日）〜12/5（土）<span class="partial">途中経過</span></span>
-      <span class="week-total">3店舗合計 ¥305,750 <span class="vs-note">（参考値）</span></span>
+      <span class="week-total">3店舗合計 ¥474,350 <span class="vs-note">（前週比 −34.4%・参考値）</span></span>
     </div>
     <div class="table-wrap">
       <table class="week-table">
         <thead><tr><th>店舗</th><th>日</th><th>月</th><th>火</th><th>水</th><th>木</th><th>金</th><th>土</th><th>週合計</th><th>前週比</th></tr></thead>
         <tbody>
-          <tr><td>GS ゲームサルーン</td><td data-l="日">0<span class="zero-note">ノーゲスト</span></td><td data-l="月">34,650</td><td data-l="火">43,100</td><td data-l="水">14,400</td><td data-l="木">36,500</td><td data-l="金">—</td><td data-l="土">—</td><td data-l="週合計" class="wk-total">¥128,650</td><td data-l="前週比"><span class="wow down">−66.5%（参考）</span></td></tr>
-          <tr><td>PS ポケットサルーン</td><td data-l="日">0</td><td data-l="月">0</td><td data-l="火">20,500</td><td data-l="水">26,500</td><td data-l="木">42,000</td><td data-l="金">—</td><td data-l="土">—</td><td data-l="週合計" class="wk-total">¥89,000</td><td data-l="前週比"><span class="wow down">−52.1%（参考）</span></td></tr>
-          <tr><td>VS VSサルーン</td><td data-l="日">4,000</td><td data-l="月">33,600</td><td data-l="火">4,500</td><td data-l="水">10,500</td><td data-l="木">35,500</td><td data-l="金">—</td><td data-l="土">—</td><td data-l="週合計" class="wk-total">¥88,100</td><td data-l="前週比"><span class="wow down">−42.5%（参考）</span></td></tr>
-          <tr><td>SoLaCe（ソラス）※参考</td><td data-l="日">未取得</td><td data-l="月">未取得</td><td data-l="火">未取得</td><td data-l="水">未取得</td><td data-l="木">未取得</td><td data-l="金">—</td><td data-l="土">—</td><td data-l="週合計" class="wk-total">未取得</td><td data-l="前週比"><span class="wow flat">—</span></td></tr>
+          <tr><td>GS ゲームサルーン</td><td data-l="日">0<span class="zero-note">ノーゲスト</span></td><td data-l="月">34,650</td><td data-l="火">43,100</td><td data-l="水">14,400</td><td data-l="木">36,500</td><td data-l="金">55,600</td><td data-l="土">—</td><td data-l="週合計" class="wk-total">¥184,250</td><td data-l="前週比"><span class="wow down">−52.0%（参考）</span></td></tr>
+          <tr><td>PS ポケットサルーン</td><td data-l="日">0<span class="zero-note">定休</span></td><td data-l="月">0<span class="zero-note">定休</span></td><td data-l="火">20,500</td><td data-l="水">26,500</td><td data-l="木">42,000</td><td data-l="金">61,000</td><td data-l="土">—</td><td data-l="週合計" class="wk-total">¥150,000</td><td data-l="前週比"><span class="wow down">−19.3%（参考）</span></td></tr>
+          <tr><td>VS VSサルーン</td><td data-l="日">4,000</td><td data-l="月">33,600</td><td data-l="火">4,500</td><td data-l="水">10,500</td><td data-l="木">35,500</td><td data-l="金">52,000</td><td data-l="土">—</td><td data-l="週合計" class="wk-total">¥140,100</td><td data-l="前週比"><span class="wow down">−8.5%（参考）</span></td></tr>
+          <tr><td>SoLaCe（ソラス）※参考</td><td data-l="日">8,100</td><td data-l="月">6,400</td><td data-l="火">未取得</td><td data-l="水">未取得</td><td data-l="木">未取得</td><td data-l="金">未取得</td><td data-l="土">—</td><td data-l="週合計" class="wk-total">¥14,500（11月分のみ）</td><td data-l="前週比"><span class="wow flat">—</span></td></tr>
         </tbody>
-        <tfoot><tr><td>3店舗合計</td><td data-l="日">4,000</td><td data-l="月">68,250</td><td data-l="火">68,100</td><td data-l="水">51,400</td><td data-l="木">114,000</td><td data-l="金">—</td><td data-l="土">—</td><td data-l="週合計">¥305,750</td><td data-l="前週比">−57.7%（参考値）</td></tr></tfoot>
+        <tfoot><tr><td>3店舗合計</td><td data-l="日">4,000</td><td data-l="月">68,250</td><td data-l="火">68,100</td><td data-l="水">51,400</td><td data-l="木">114,000</td><td data-l="金">168,600</td><td data-l="土">—</td><td data-l="週合計">¥474,350</td><td data-l="前週比">−34.4%（参考値）</td></tr></tfoot>
       </table>
     </div>
-    <p class="foot-note">第5週は進行中のため前週比は参考値。SoLaCeは未取得。</p>
+    <p class="foot-note">第5週は進行中のため前週比は参考値。SoLaCeは11月分のみ（11/29 ¥8,100＋11/30 ¥6,400）、12月分は未取得。</p>
   </div>
 
   </div>
 
   <div class="tab-panel" id="panel-exp">
-  <h2>経費一覧 — 12月（12/3時点） <span class="en">EXPENSES</span></h2>
-  <p class="section-note">12/3時点 ／ 合計 ¥47,210 ・ 売上−経費 ¥186,290 ・ 経費率 20.2%</p>
+  <h2>経費一覧 — 12月（12/4時点） <span class="en">EXPENSES</span></h2>
+  <p class="section-note">12/4時点 ／ 合計 ¥105,320 ・ 売上−経費 ¥296,780 ・ 経費率 26.2%</p>
   <section class="exp-grid">
     <div class="exp">
       <h3><span class="store-badge badge-gs">GS</span> GS ゲームサルーン</h3>
-      <div class="total">¥10,305</div>
+      <div class="total">¥16,428</div>
       <dl>
-        <div class="erow"><dt>売上（12月・12/3時点）</dt><dd>¥94,000</dd></div>
+        <div class="erow"><dt>売上（12月・12/4時点）</dt><dd>¥149,600</dd></div>
         <div class="erow"><dt>経費率</dt><dd>11.0%</dd></div>
-        <div class="erow"><dt>売上 − 経費</dt><dd>¥83,695</dd></div>
-        <div class="erow"><dt>うち仕入れ原価率</dt><dd>5.4%</dd></div>
+        <div class="erow"><dt>売上 − 経費</dt><dd>¥133,172</dd></div>
+        <div class="erow"><dt>うち仕入れ原価率</dt><dd>6.0%</dd></div>
         <div class="erow"><dt>内訳：仕入れ（酒類）</dt><dd>¥5,089</dd></div>
+        <div class="erow"><dt>内訳：仕入れ（食材）</dt><dd>¥3,961</dd></div>
+        <div class="erow"><dt>内訳：消耗品（富士薬品）</dt><dd>¥4,816</dd></div>
+        <div class="erow"><dt>内訳：光熱費</dt><dd>¥2,102</dd></div>
+        <div class="erow"><dt>内訳：消耗品（印刷）</dt><dd>¥60</dd></div>
         <div class="erow"><dt>内訳：過不足</dt><dd>¥400</dd></div>
-        <div class="erow"><dt>内訳：未分類（12/3 富士薬品・品目不明）</dt><dd>¥4,816</dd></div>
       </dl>
     </div>
     <div class="exp">
       <h3><span class="store-badge badge-ps">PS</span> PS ポケットサルーン</h3>
-      <div class="total">¥5,589</div>
+      <div class="total">¥43,011</div>
       <dl>
-        <div class="erow"><dt>売上（12月・12/3時点）</dt><dd>¥89,000</dd></div>
-        <div class="erow"><dt>経費率</dt><dd>6.3%</dd></div>
-        <div class="erow"><dt>売上 − 経費</dt><dd>¥83,411</dd></div>
-        <div class="erow"><dt>うち仕入れ原価率</dt><dd>3.5%</dd></div>
+        <div class="erow"><dt>売上（12月・12/4時点）</dt><dd>¥150,000</dd></div>
+        <div class="erow"><dt>経費率</dt><dd>28.7%</dd></div>
+        <div class="erow"><dt>売上 − 経費</dt><dd>¥106,989</dd></div>
+        <div class="erow"><dt>うち仕入れ原価率</dt><dd>14.0%</dd></div>
+        <div class="erow"><dt>内訳：仕入れ（酒類）</dt><dd>¥17,872</dd></div>
+        <div class="erow"><dt>内訳：飲食代</dt><dd>¥12,260</dd></div>
+        <div class="erow"><dt>内訳：人件費（まい給与）</dt><dd>¥11,250</dd></div>
         <div class="erow"><dt>内訳：消耗品・食材</dt><dd>¥3,129</dd></div>
-        <div class="erow"><dt>内訳：飲食代</dt><dd>¥3,960</dd></div>
         <div class="erow"><dt>内訳：過不足（余剰）</dt><dd>−¥1,500</dd></div>
       </dl>
     </div>
     <div class="exp">
       <h3><span class="store-badge badge-vs">VS</span> VS VSサルーン</h3>
-      <div class="total">¥31,316</div>
+      <div class="total">¥45,881</div>
       <dl>
-        <div class="erow"><dt>売上（12月・12/3時点）</dt><dd>¥50,500</dd></div>
-        <div class="erow"><dt>経費率</dt><dd>62.0%</dd></div>
-        <div class="erow"><dt>売上 − 経費</dt><dd>¥19,184</dd></div>
-        <div class="erow"><dt>うち仕入れ原価率</dt><dd>42.4%</dd></div>
-        <div class="erow"><dt>内訳：仕入れ（酒類）</dt><dd>¥14,066</dd></div>
+        <div class="erow"><dt>売上（12月・12/4時点）</dt><dd>¥102,500</dd></div>
+        <div class="erow"><dt>経費率</dt><dd>44.8%</dd></div>
+        <div class="erow"><dt>売上 − 経費</dt><dd>¥56,619</dd></div>
+        <div class="erow"><dt>うち仕入れ原価率</dt><dd>23.1%</dd></div>
+        <div class="erow"><dt>内訳：人件費</dt><dd>¥22,200</dd></div>
+        <div class="erow"><dt>内訳：仕入れ（酒類）</dt><dd>¥16,331</dd></div>
         <div class="erow"><dt>内訳：仕入れ（シーシャ）</dt><dd>¥7,350</dd></div>
-        <div class="erow"><dt>内訳：人件費</dt><dd>¥9,900</dd></div>
       </dl>
     </div>
   </section>
-  <p class="foot-note">仕入れ合計 ¥29,634（原価率 12.7%）。GSの未分類 ¥4,816 は12/3の富士薬品分で品目不明のため、原価率に含めていません。PSの過不足 −¥1,500 は余剰。</p>
+  <p class="foot-note">仕入れ合計 ¥53,732（原価率 13.4%）。PSの過不足 −¥1,500 は余剰。</p>
 
   </div>
 
@@ -1254,9 +1340,9 @@
         <tr><td>9月</td><td data-l="GS">¥1,966,210</td><td data-l="PS">¥971,200</td><td data-l="VS">¥780,100</td><td data-l="SoLaCe">¥701,800</td><td data-l="4店舗合計" class="m-total">¥4,419,310</td></tr>
         <tr><td>10月</td><td data-l="GS">¥1,600,190</td><td data-l="PS">¥1,134,400</td><td data-l="VS">¥720,500</td><td data-l="SoLaCe">¥794,500</td><td data-l="4店舗合計" class="m-total">¥4,249,590</td></tr>
         <tr><td>11月</td><td data-l="GS">¥1,517,050</td><td data-l="PS">¥976,200</td><td data-l="VS">¥497,200</td><td data-l="SoLaCe">¥476,500</td><td data-l="4店舗合計" class="m-total">¥3,466,950</td></tr>
-        <tr class="partial"><td>12月<span class="partial-tag">途中（12/3時点）</span></td><td data-l="GS">¥94,000</td><td data-l="PS">¥89,000</td><td data-l="VS">¥50,500</td><td data-l="SoLaCe">未取得</td><td data-l="3店舗合計" class="m-total">¥233,500（3店舗合計）</td></tr>
+        <tr class="partial"><td>12月<span class="partial-tag">途中（12/4時点）</span></td><td data-l="GS">¥149,600</td><td data-l="PS">¥150,000</td><td data-l="VS">¥102,500</td><td data-l="SoLaCe">未取得</td><td data-l="3店舗合計" class="m-total">¥402,100（3店舗合計）</td></tr>
       </tbody>
-      <tfoot><tr><td>1〜12月 合計（表示行の合計）</td><td data-l="GS">¥19,593,280</td><td data-l="PS">¥8,036,350</td><td data-l="VS">¥6,942,200</td><td data-l="SoLaCe">¥6,182,000</td><td data-l="合計">¥40,753,830</td></tr></tfoot>
+      <tfoot><tr><td>1〜12月 合計（表示行の合計）</td><td data-l="GS">¥19,648,880</td><td data-l="PS">¥8,097,350</td><td data-l="VS">¥6,994,200</td><td data-l="SoLaCe">¥6,182,000</td><td data-l="合計">¥40,922,430</td></tr></tfoot>
     </table>
   </div>
   </div>
@@ -1269,17 +1355,7 @@
 
 
   <div class="sched-day">
-    <div class="sched-date">12月4日（金）<span class="sched-today">今日</span></div>
-    <div class="sched-event">
-      <div class="sched-time">16:00〜17:00</div>
-      <div>
-        <div class="sched-title">ゲムサル打ち合わせ</div>
-      </div>
-    </div>
-  </div>
-
-  <div class="sched-day">
-    <div class="sched-date">12月5日（土）</div>
+    <div class="sched-date">12月5日（土）<span class="sched-today">今日</span></div>
     <div class="sched-event">
       <div class="sched-time">19:00〜23:55</div>
       <div>
@@ -1291,6 +1367,12 @@
   <div class="sched-day">
     <div class="sched-date">12月6日（日）</div>
     <div class="sched-event">
+      <div class="sched-time">12:00〜17:00</div>
+      <div>
+        <div class="sched-title">ホビサル</div>
+      </div>
+    </div>
+    <div class="sched-event">
       <div class="sched-time">21:00〜22:00</div>
       <div>
         <div class="sched-title">ソラス</div>
@@ -1298,10 +1380,21 @@
     </div>
   </div>
 
-  <p class="sched-note">12/4 7:56時点</p>
+  <div class="sched-day">
+    <div class="sched-date">12月7日（月）</div>
+    <div class="sched-event">
+      <div class="sched-time">19:00〜21:00</div>
+      <div>
+        <div class="sched-title">忘年会（店長会）</div>
+        <div class="sched-loc">※ハラミ帝国</div>
+      </div>
+    </div>
   </div>
 
-  <footer>データ基準：12/3時点 ／ 12月目標：GS ¥2,200,000・PS ¥1,000,000・VS ¥900,000・SoLaCe ¥1,100,000</footer>
+  <p class="sched-note">12月5日 6:46時点の予定</p>
+  </div>
+
+  <footer>データ基準：12/4時点 ／ 12月目標：GS ¥2,200,000・PS ¥1,000,000・VS ¥900,000・SoLaCe ¥1,100,000</footer>
 </div>
 <script>
   var btn = document.getElementById('modeBtn');
@@ -2048,12 +2141,12 @@
     }
     function isOpen(store, d){ return getStatus(store, d).isOpen; }
     var banner=document.getElementById('liveBanner'), bText=document.getElementById('liveBannerText'), nBtn=document.getElementById('notifyBtn'), salesEl=document.getElementById('liveSales'), noteEl=document.getElementById('notifyNote');
-    // 当日売上 = 最新営業日 12/3 分（ページ内の店舗カード「前日売上（12/3）」と同値）。SoLaCeは12月データなし。
-    var TODAY_LABEL='12/3';
+    // 当日売上 = 最新営業日 12/4 分（ページ内の店舗カード「前日売上（12/4）」と同値）。SoLaCeは12月データなし。
+    var TODAY_LABEL='12/4';
     var STORES=[
-      {id:'GS',label:'GS ゲームサルーン',today:36500},
-      {id:'PS',label:'PS ポケットサルーン',today:42000},
-      {id:'VS',label:'VS VSサルーン',today:35500},
+      {id:'GS',label:'GS ゲームサルーン',today:55600},
+      {id:'PS',label:'PS ポケットサルーン',today:61000},
+      {id:'VS',label:'VS VSサルーン',today:52000},
       {id:'SoLaCe',label:'SoLaCe ソラス',today:null}
     ];
     function yen(n){ return '¥'+n.toLocaleString('ja-JP'); }
