@@ -598,6 +598,94 @@
   .tt-after-label{font-size:.85rem;font-weight:800;letter-spacing:.04em;border:2px solid var(--frame-in);color:var(--muted);padding:1px 8px;white-space:nowrap}
   body.meeting .tt-count{font-size:3.4rem}
 </style>
+<style>
+  /* ===== COMMAND HUD style countdown rows + first-view fit =====
+     1方向＝1行：左に「路線名 方面」、右に残り時間 MM:SS（大・太字）。
+     発車時刻・次々発・公式リンク等の詳細はタップで展開したときだけ出す。
+     行は近い順に並び、2行ずつ8秒ごとに自動ページ送りする（JS側 hudSortPage）。 */
+  .station-card{padding:8px 10px 7px}
+  .station-card .dev-big{font-size:1.6rem;line-height:1.1}
+  .station-card .dev-sub{font-size:.88rem;line-height:1.35;margin-top:2px}
+  .station-card .tt-dir{display:flex;flex-wrap:nowrap;align-items:center;gap:2px 6px;padding:5px 7px;margin-top:4px;cursor:pointer}
+  .station-card .tt-dir.expanded{flex-wrap:wrap}
+  .station-card .tt-head{flex:1 1 auto;min-width:0;display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:2px 4px;border-bottom:none;padding-bottom:0}
+  .station-card .tt-line{flex:none;align-self:center;font-size:calc(.64rem * var(--rs,1));padding:1px 4px;border-width:1px;letter-spacing:-.02em;white-space:nowrap}
+  .station-card .tt-dest{flex:1 1 auto;min-width:0;font-size:calc(.84rem * var(--rs,1));letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:clip}
+  .station-card .tt-head .rail-dia{display:none}
+  .station-card .tt-dir.expanded .rail-dia{display:block;flex:0 0 100%}
+  .station-card .tt-body{flex:0 0 auto;margin-top:0}
+  .station-card .tt-dir.expanded .tt-body{flex:1 1 100%}
+  .station-card .tt-next{align-items:center;gap:4px;flex-wrap:nowrap}
+  .station-card .tt-count-label{display:none}
+  .station-card .tt-count{font-size:calc(1.32rem * var(--rs,1));line-height:1.05}
+  .station-card .tt-flag{font-size:calc(.64rem * var(--rs,1));padding:1px 5px;letter-spacing:-.02em}
+  .station-card .tt-dep-row,.station-card .tt-after{display:none}
+  .station-card .tt-dir:not(.tt-link) .tt-link-row{display:none}
+  .station-card .tt-dir.expanded .tt-dep-row:not([hidden]){display:flex}
+  .station-card .tt-dir.expanded .tt-after:not([hidden]){display:flex}
+  .station-card .tt-dir.expanded:not(.tt-link) .tt-link-row{display:block}
+  .station-card .tt-ended{font-size:.98rem;line-height:1.4}
+  .rail-group{margin-top:8px;padding-top:6px}
+  .rail-station{margin-top:4px}
+  .hud-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:5px;font-size:.82rem;color:var(--muted);font-weight:700;line-height:1.35}
+  .hud-foot[hidden]{display:none}
+  .hud-page{font-family:"Courier New",ui-monospace,Menlo,Consolas,monospace;color:var(--accent);font-size:.95rem;font-weight:800}
+
+  /* First-view fit: 時刻・予定・営業中バナー・天気・カウントダウンを
+     1画面に収めるため、ヒーロー周辺の余白と文字を全体に詰める */
+  .wrap{padding-top:8px}
+  .top-meta{margin-bottom:6px}
+  .live-banner{padding:7px 14px;margin-bottom:8px}
+  .hero{gap:10px;margin-bottom:8px}
+  /* Hero tracks must not be stretched/squeezed by the nowrap countdown rows:
+     fixed fr shares (station card slightly wider) and shrinkable cards */
+  .hero .dev-card{min-width:0}
+  @media (min-width:1021px){.hero{grid-template-columns:minmax(0,1.15fr) minmax(0,.9fr) minmax(0,1.45fr)}}
+  .hero .dev-card{padding:10px 14px 8px}
+  .dev-clock{font-size:2.6rem}
+  .dev-label{margin-bottom:2px}
+  .wx-temp.is-status{font-size:1.12rem;line-height:1.35}
+  .wx-detail{font-size:.9rem}
+  .wx-icon{width:64px;height:64px}
+  .rail-group{margin-top:6px;padding-top:5px}
+  .rail-group-label{font-size:.92rem}
+  .rail-sort-note{font-size:.8rem;line-height:1.35;margin-top:2px}
+  .rail-note{font-size:.78rem;line-height:1.35}
+  .station-card .dev-links{font-size:.75rem;line-height:1.35;margin-top:6px;padding-top:5px}
+  .station-card .geo-note{font-size:.85rem;line-height:1.35;margin-top:5px}
+  .hud-foot{font-size:.76rem;margin-top:4px}
+  .next-event{padding:10px 16px;margin-bottom:10px}
+  .next-event-main{font-size:1.3rem}
+  h1{margin:2px 0 8px;font-size:1.35rem}
+  .tab-btn{min-height:56px;padding:12px 14px}
+  .today-schedule{margin-top:10px;padding-top:10px}
+  .today-schedule-list li{padding:5px 0}
+  @media (max-width:900px){
+    .dev-clock{font-size:2.35rem}
+    .clock-grid{grid-template-columns:1.15fr 1fr;gap:12px}
+    .batt-box{border-left:2px solid var(--line);border-top:none;padding-left:12px;padding-top:0}
+    .dev-big{font-size:1.5rem}
+    .wx-icon{width:54px;height:54px}
+    .wx-temp{font-size:1.9rem}
+    .wx-precip{font-size:1.05rem}
+    .loc-refresh-btn{min-height:48px;margin-top:8px;padding:10px 12px}
+    .station-card .dev-big{font-size:1.65rem}
+    .station-card .tt-count{font-size:1.6rem}
+    .rail-toggle-btn{min-height:44px;margin-top:5px;padding:6px 10px}
+    .rail-note{font-size:.78rem}
+    .station-card .dev-links{font-size:.78rem;margin-top:6px}
+    .live-sale{font-size:.9rem;padding:4px 8px}
+    .date-badge{font-size:.9rem;padding:7px 12px}
+    .mode-btn{min-height:44px;padding:8px 12px;font-size:.92rem}
+  }
+  @media (max-width:900px) and (max-height:840px){
+    .wx-hourly{display:none}
+    .wx-astro{display:none}
+    .today-schedule-list li{padding:3px 0}
+    .hero .dev-card{padding:9px 12px 8px}
+    .today-schedule{margin-top:8px;padding-top:8px}
+  }
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -614,7 +702,7 @@
     <span class="live-dot" aria-hidden="true"></span>
     <div class="live-main">
       <span id="liveBannerText">営業状況を確認中…</span>
-      <div class="live-sales" id="liveSales" aria-label="店舗ごとの当日売上"></div>
+      <div class="live-sales" id="liveSales" aria-label="店舗ごとの前日売上"></div>
     </div>
   </div>
 
@@ -663,11 +751,13 @@
       <div class="dev-big" id="stationMain">位置情報を取得中…</div>
       <div class="dev-sub" id="stationSub">&nbsp;</div>
       <div class="dev-count" id="stationCount"></div>
+      <div class="hud-foot" id="subHudFoot" hidden><span class="hud-page" id="subHudPage"></span><span>タップで詳細 ／ 8秒ごとに自動切替</span></div>
       <div class="rail-group">
         <div class="rail-group-label">JR・名鉄・名鉄バス（最寄り駅）</div>
         <div class="rail-sort-note" id="railSortNote">位置情報が取れると、現在地から近い駅順に並び替えます</div>
         <button type="button" class="rail-toggle-btn" id="railToggleBtn" hidden>すべて表示</button>
         <div id="railCount"></div>
+        <div class="hud-foot" id="railHudFoot" hidden><span class="hud-page" id="railHudPage"></span><span>タップで詳細 ／ 8秒ごとに自動切替</span></div>
         <p class="rail-note">時刻表ベースの時刻です。遅延・運休は反映されません。<br>名鉄名古屋・金山と名鉄バスのデータは2026年12月28日まで有効です。</p>
       </div>
       <div class="dev-links" id="stationLinks"></div>
@@ -1323,6 +1413,102 @@
   var JP_HOLIDAYS = ["2026-01-01", "2026-01-12", "2026-02-11", "2026-02-23", "2026-03-20", "2026-04-29", "2026-05-03", "2026-05-04", "2026-05-05", "2026-05-06", "2026-07-20", "2026-08-11", "2026-09-21", "2026-09-22", "2026-09-23", "2026-10-12", "2026-11-03", "2026-11-23", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03", "2027-01-11", "2027-02-11", "2027-02-23", "2027-03-21", "2027-03-22", "2027-04-29", "2027-05-03", "2027-05-04", "2027-05-05", "2027-07-19", "2027-08-11", "2027-08-13", "2027-08-14", "2027-08-15", "2027-09-20", "2027-09-23", "2027-10-11", "2027-11-03", "2027-11-23"];
 </script>
 <script>
+  // ===== HUD countdown pager (地下鉄・JR/名鉄/バス共通) =====
+  // 発車が近い順に並べ替え、2行ずつ表示して8秒ごとに自動でページ送りする。
+  // 詳細を開いている間はページ送りを止める。
+  window.__hudState = { sub: { page: 0, tick: 0 }, rail: { page: 0, tick: 0 } };
+  window.hudSortPage = function(refs, key){
+    var st = window.__hudState[key];
+    if (!st) return;
+    var sorted = refs.slice().sort(function(a, b){
+      var ra = (typeof a._remain === 'number') ? a._remain : Infinity;
+      var rb = (typeof b._remain === 'number') ? b._remain : Infinity;
+      return ra - rb;
+    });
+    var SIZE = 2;
+    var pages = Math.max(1, Math.ceil(sorted.length / SIZE));
+    var expanded = sorted.some(function(d){ return d.box && d.box.classList.contains('expanded'); });
+    st.tick++;
+    if (!expanded && st.tick % 8 === 0) st.page++;
+    if (st.page >= pages) st.page = 0;
+    var start = st.page * SIZE;
+    // 表示対象の全方向を行単位で残り時間の昇順に並べ替えてからページ分割する
+    sorted.forEach(function(d, i){ if (d.box) d.box.style.display = (i >= start && i < start + SIZE) ? '' : 'none'; });
+    if (key === 'sub') {
+      // 地下鉄は全行が同じ親の中にあるので、順位順に並べ直すだけでよい
+      sorted.forEach(function(d){ if (d.box && d.box.parentNode) d.box.parentNode.appendChild(d.box); });
+    }
+    if (key === 'rail') {
+      // JR・名鉄・バスは駅グループをまたいで並べ替える：
+      // グループ内の行を全体順位の昇順に並べ直し、グループ自体も
+      // 「表示中の最上位の行」の順位が小さい順に並べ替える
+      var boxes = sorted.map(function(d){ return d.box; });
+      var groups = document.querySelectorAll('#railCount .rail-station');
+      var ginfo = [];
+      for (var g = 0; g < groups.length; g++) {
+        var grp = groups[g];
+        boxes.forEach(function(b){ if (b && b.parentNode === grp) grp.appendChild(b); });
+        var best = Infinity, any = false;
+        var dirs = grp.querySelectorAll('.tt-dir');
+        for (var k = 0; k < dirs.length; k++) {
+          if (dirs[k].style.display !== 'none') {
+            any = true;
+            var r = boxes.indexOf(dirs[k]);
+            if (r >= 0 && r < best) best = r;
+          }
+        }
+        grp.style.display = any ? '' : 'none';
+        ginfo.push({ grp: grp, best: best });
+      }
+      ginfo.sort(function(a, b){ return a.best === b.best ? 0 : (a.best < b.best ? -1 : 1); });
+      ginfo.forEach(function(info){ if (info.grp.parentNode) info.grp.parentNode.appendChild(info.grp); });
+    }
+    var foot = document.getElementById(key === 'sub' ? 'subHudFoot' : 'railHudFoot');
+    var pageEl = document.getElementById(key === 'sub' ? 'subHudPage' : 'railHudPage');
+    if (foot) foot.hidden = pages <= 1;
+    if (pageEl) pageEl.textContent = pages > 1 ? (st.page + 1) + '/' + pages : '';
+    if (window.__fitHudRows) window.__fitHudRows();
+  };
+  // ===== HUD行の全文フィット調整 =====
+  // 方面ラベルが省略（…）で切れないよう、表示中の行ごとに
+  // バッジ・方面・MM:SS・フラグを一体で段階的に縮小し、全文が1行に
+  // 収まるまで --rs（行スケール）を下げる。折り返しなし・MM:SS右端固定は維持。
+  // 路線バッジが特に長い名鉄バス行は、バッジだけ短縮表示にする
+  // （正式な路線名は title に保持し、タップ展開でも失わない）。
+  window.__fitHudRows = function(){
+    var boxes = document.querySelectorAll('.station-card .tt-dir');
+    boxes.forEach(function(box){
+      var lineEl = box.querySelector('.tt-line');
+      if (lineEl && lineEl.textContent !== '名鉄バス' && lineEl.textContent.indexOf('名鉄バス') === 0) {
+        if (!lineEl.title) lineEl.title = lineEl.textContent;
+        lineEl.textContent = '名鉄バス';
+        box.style.removeProperty('--rs');
+      }
+      if (!box.offsetParent) return;
+      var dest = box.querySelector('.tt-dest');
+      if (!dest) return;
+      var rs = parseFloat(box.style.getPropertyValue('--rs')) || 1;
+      var guard = 0;
+      while (dest.scrollWidth > dest.clientWidth + 1 && rs > 0.40 && guard++ < 24) {
+        rs = Math.round(rs * 0.92 * 100) / 100;
+        box.style.setProperty('--rs', rs);
+      }
+    });
+  };
+  window.addEventListener('resize', function(){
+    document.querySelectorAll('.station-card .tt-dir').forEach(function(box){ box.style.removeProperty('--rs'); });
+    if (window.__fitHudRows) window.__fitHudRows();
+  });
+  // カウントダウン行のタップで詳細（発車時刻・次々発・リンク）を開閉する
+  document.addEventListener('click', function(e){
+    if (!e.target || !e.target.closest) return;
+    if (e.target.closest('a')) return;
+    var box = e.target.closest('.tt-dir');
+    if (!box || !box.querySelector('.tt-count')) return;
+    box.classList.toggle('expanded');
+  });
+</script>
+<script>
   // ===== Live clock (device time) =====
   (function(){
     var timeEl = document.getElementById('clockTime');
@@ -1664,9 +1850,10 @@
     }
     function fmtClock(mins){ var h = Math.floor(mins / 60) % 24, m = mins % 60; return h + ':' + (m < 10 ? '0' : '') + m; }
     function fmtDur(sec){
+      // COMMAND HUD形式：残り時間は「MM:SS」（分：秒、ゼロ埋め）で表示する
       sec = Math.max(0, Math.ceil(sec));
-      var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
-      return (h > 0 ? h + '時間' : '') + m + '分' + (s < 10 ? '0' : '') + s + '秒';
+      var m = Math.floor(sec / 60), s = sec % 60;
+      return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
     }
     var ttTimer = null;
     function startCountdown(st, dist){
@@ -1745,6 +1932,7 @@
           while (i < list.length && list[i] * 60 < nowSec) i++;
           if (i < list.length) {
             var remain = list[i] * 60 - nowSec;
+            d._remain = remain;
             d.nextEl.hidden = false;
             d.depRow.hidden = false;
             d.endedEl.hidden = true;
@@ -1774,10 +1962,12 @@
             d.afterEl.hidden = true;
             d.box.classList.remove('is-imminent');
             d.box.classList.remove('is-soon');
+            d._remain = Infinity;
             d.endedEl.hidden = false;
             d.endedEl.textContent = '本日の運行は終了 ／ 翌日始発 ' + fmtClock(tl[0]) + '発';
           }
         });
+        hudSortPage(dirRefs, 'sub');
       }
       update();
       if (ttTimer) clearInterval(ttTimer);
@@ -2053,7 +2243,7 @@
     }
     function isOpen(store, d){ return getStatus(store, d).isOpen; }
     var banner=document.getElementById('liveBanner'), bText=document.getElementById('liveBannerText'), salesEl=document.getElementById('liveSales');
-    // 当日売上 = 最新営業日 12/5 分。SoLaCeは12月データなし。
+    // 前日売上 = 最新営業日 12/5 分。SoLaCeは12月データなし。
     var TODAY_LABEL='12/5';
     var STORES=[
       {id:'GS',label:'GS ゲームサルーン',today:156000},
@@ -2068,12 +2258,12 @@
       STORES.forEach(function(s){ if(isOpen(s.id,d)){ open.push(s.id); openIds[s.id]=true; } });
       if(open.length){
         banner.classList.add('show');
-        bText.innerHTML='<strong>営業中：'+open.join(' ・ ')+'</strong>　'+d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')+' 現在 ・ 当日売上（'+TODAY_LABEL+'）は店舗別に表示中';
+        bText.innerHTML='<strong>営業中：'+open.join(' ・ ')+'</strong>　'+d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')+' 現在 ・ 前日売上（'+TODAY_LABEL+'）は店舗別に表示中';
         if(salesEl){
           salesEl.innerHTML=STORES.map(function(s){
             var cls=openIds[s.id]?'live-sale is-open':'live-sale';
             return '<span class="'+cls+'"><span class="ls-name">'+s.id+'</span><span class="ls-num">'+(s.today===null?'データなし':yen(s.today))+'</span>'+(openIds[s.id]?'<span class="ls-state">営業中</span>':'')+'</span>';
-          }).join('')+'<span class="live-sale live-sale-total"><span class="ls-name">3店当日合計</span><span class="ls-num">'+yen(todaySalesTotal())+'</span></span>';
+          }).join('')+'<span class="live-sale live-sale-total"><span class="ls-name">3店前日合計</span><span class="ls-num">'+yen(todaySalesTotal())+'</span></span>';
         }
       } else {
         banner.classList.remove('show');
@@ -2354,9 +2544,10 @@
     }
     function fmtClock(mins){ var h = Math.floor(mins / 60) % 24, m = mins % 60; return h + ':' + (m < 10 ? '0' : '') + m; }
     function fmtDur(sec){
+      // COMMAND HUD形式：残り時間は「MM:SS」（分：秒、ゼロ埋め）で表示する
       sec = Math.max(0, Math.ceil(sec));
-      var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
-      return (h > 0 ? h + '時間' : '') + m + '分' + (s < 10 ? '0' : '') + s + '秒';
+      var m = Math.floor(sec / 60), s = sec % 60;
+      return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
     }
     function typeName(d, hdFlag, i){
       var codes = hdFlag ? d.thd : d.twd;
@@ -2465,6 +2656,7 @@
         while (i < list.length && list[i] * 60 < nowSec) i++;
         if (i < list.length) {
           var remain = list[i] * 60 - nowSec;
+          d._remain = remain;
           d.nextEl.hidden = false;
           d.depRow.hidden = false;
           d.endedEl.hidden = true;
@@ -2505,12 +2697,14 @@
           d.afterEl.hidden = true;
           d.box.classList.remove('is-imminent');
           d.box.classList.remove('is-soon');
+          d._remain = Infinity;
           d.endedEl.hidden = false;
           var t0 = typeName(d, isHd(tm), 0);
           var dnT = destName(d, isHd(tm), 0);
           d.endedEl.textContent = '本日の運行は終了 ／ 翌日始発 ' + (t0 ? t0 + ' ' : '') + fmtClock(tl[0]) + '発' + (dnT ? ' ' + dnT : '');
         }
       });
+      hudSortPage(cdRefs, 'rail');
     }
     setInterval(updateCountdowns, 1000);
     // 位置情報が取れているときは最寄りの駅・バス停だけを表示する（デフォルト）。
