@@ -53,10 +53,11 @@
   .transport-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}@media(max-width:760px){.transport-grid{grid-template-columns:1fr}}
   .tp-box{border:2px solid var(--line);background:var(--surface2);padding:12px 14px}.tp-box h4{margin:0 0 6px;font-size:1.05rem}.tp-box p{margin:0 0 8px;font-size:.92rem;color:var(--muted);line-height:1.5}.tp-box a{display:inline-block;margin:2px 6px 2px 0;font-size:.92rem}
   /* Gunso no-scroll mode */
-  body.gunso-mode{overflow:hidden} body.gunso-mode .wrap{height:100dvh;max-height:100dvh;overflow:hidden;display:flex;flex-direction:column;padding:8px 10px 8px} body.gunso-mode h1,body.gunso-mode footer,body.gunso-mode .tab-nav,body.gunso-mode .info-strip,body.gunso-mode .next-event,body.gunso-mode .horo-card,body.gunso-mode .health-card,body.gunso-mode .today-stores{display:none!important} body.gunso-mode .hero{grid-template-columns:1.1fr .9fr 1.2fr;gap:8px;margin-bottom:8px;flex:none} body.gunso-mode .dev-card{padding:10px 12px} body.gunso-mode .dev-clock{font-size:2.2rem} body.gunso-mode .dash-total-num{font-size:2.2rem} body.gunso-mode .dash-num{font-size:1.9rem} body.gunso-mode .tab-panel{display:none!important} body.gunso-mode #panel-dashboard{display:block!important;overflow:hidden;flex:1;min-height:0} body.gunso-mode .forecast-grid{margin-top:6px} body.gunso-mode .forecast-total{font-size:1.9rem} body.gunso-mode .ai-body{font-size:.92rem;line-height:1.55;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden} @media(max-width:900px){body.gunso-mode .hero{grid-template-columns:1fr 1fr} body.gunso-mode .hero .dev-card:last-child{display:none}}
+  body.gunso-mode{overflow:hidden} body.gunso-mode .wrap{height:100dvh;max-height:100dvh;overflow:hidden;display:flex;flex-direction:column;padding:8px 10px 8px} body.gunso-mode h1,body.gunso-mode footer,body.gunso-mode .tab-nav,body.gunso-mode .info-strip,body.gunso-mode .next-event,body.gunso-mode .horo-card,body.gunso-mode .health-card,body.gunso-mode .today-stores{display:none!important} body.gunso-mode .hero{grid-template-columns:1.1fr .9fr 1.2fr;gap:8px;margin-bottom:8px;flex:none} body.gunso-mode .dev-card{padding:10px 12px} body.gunso-mode .dev-clock{font-size:2.2rem} body.gunso-mode .dash-total-num{font-size:2.2rem} body.gunso-mode .dash-num{font-size:1.9rem} body.gunso-mode .tab-panel{display:none!important} body.gunso-mode #panel-now{display:block!important;overflow:hidden;flex:1;min-height:0} body.gunso-mode .forecast-grid{margin-top:6px} body.gunso-mode .forecast-total{font-size:1.9rem} body.gunso-mode .ai-body{font-size:.92rem;line-height:1.55;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden} @media(max-width:900px){body.gunso-mode .hero{grid-template-columns:1fr 1fr} body.gunso-mode .hero .dev-card:last-child{display:none}}
 
   /* ===== First view: device hero (clock+battery / weather / station) ===== */
-  .hero{display:grid;grid-template-columns:1.25fr 1fr 1.3fr;gap:12px;margin-bottom:12px}
+  .hero{display:grid;grid-template-columns:1.25fr 1fr 1.3fr;gap:12px;margin-bottom:12px;align-items:start}
+  .hero .dev-card{padding-bottom:10px}
   @media(max-width:1020px){.hero{grid-template-columns:1fr 1fr}.hero .dev-card:last-child{grid-column:1/-1}}
   @media(max-width:620px){.hero{grid-template-columns:1fr}.hero .dev-card:last-child{grid-column:auto}}
   .dev-card{background:var(--surface);border:2px solid var(--line);border-radius:var(--radius);padding:16px 18px}
@@ -156,7 +157,7 @@
 
   /* ===== Detail tabs ===== */
   .tab-nav{display:flex;flex-wrap:wrap;gap:8px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5;margin-bottom:6px}
-  .tab-btn{flex:1 1 auto;border:2px solid var(--line);background:var(--surface);color:var(--ink);font-weight:800;font-size:1.05rem;padding:12px 14px;border-radius:10px;cursor:pointer;min-height:54px}
+  .tab-btn{flex:1 1 150px;border:2px solid var(--line);background:var(--surface);color:var(--ink);font-weight:800;font-size:1.2rem;padding:16px 14px;border-radius:10px;cursor:pointer;min-height:64px}
   .tab-btn.active{background:#ffffff;border-color:#ffffff;color:#081120}
   .tab-panel{display:none}
   .tab-panel.active{display:block}
@@ -682,17 +683,18 @@
 
   <h1>店舗売上サマリー（軍曹用）</h1>
 
-  <nav class="tab-nav" aria-label="詳細の切り替え">
-    <button type="button" class="tab-btn active" data-tab="panel-dashboard" aria-selected="true">ダッシュボード</button>
-    <button type="button" class="tab-btn" data-tab="panel-stores" aria-selected="false">店舗詳細</button>
+  <nav class="tab-nav" aria-label="情報の切り替え">
+    <button type="button" class="tab-btn active" data-tab="panel-now" aria-selected="true">いま</button>
+    <button type="button" class="tab-btn" data-tab="panel-sales" aria-selected="false">売上</button>
     <button type="button" class="tab-btn" data-tab="panel-exp" aria-selected="false">経費</button>
     <button type="button" class="tab-btn" data-tab="panel-weekly" aria-selected="false">週間比較</button>
     <button type="button" class="tab-btn" data-tab="panel-overview" aria-selected="false">先月比較</button>
     <button type="button" class="tab-btn" data-tab="panel-monthly" aria-selected="false">月別売上</button>
     <button type="button" class="tab-btn" data-tab="panel-schedule" aria-selected="false">予定</button>
-</nav>
+  </nav>
 
-  <div class="tab-panel active" id="panel-dashboard">  <section class="shifts-card" id="todayShifts" data-date="2026-12-06" aria-label="今日の出勤">
+  <div class="tab-panel active" id="panel-now">
+  <section class="shifts-card" id="todayShifts" data-date="2026-12-06" aria-label="今日の出勤">
     <h3 class="shifts-title">今日の出勤 12/6（日）</h3>
     <div class="sh-axis" aria-hidden="true">
       <span></span>
@@ -743,7 +745,32 @@
     </div>
   </section>
 
+  <section class="today-stores" aria-label="今日の店舗">
+    <h3 class="ts-title">今日の店舗（12/6）</h3>
+    <ul class="ts-list">
+      <li><span class="ts-name"><span class="store-badge badge-gs">GS</span>GS ゲームサルーン</span><span class="ts-state">コーヒーイベント（14:00〜23:00）</span></li>
+      <li><span class="ts-name"><span class="store-badge badge-ps">PS</span>PS ポケットサルーン</span><span class="ts-state closed">定休日（日曜）</span></li>
+      <li><span class="ts-name"><span class="store-badge badge-vs">VS</span>VS VSサルーン</span><span class="ts-state">通常営業（21:00〜翌5:00）</span></li>
+      <li><span class="ts-name"><span class="store-badge badge-solace">SoLaCe</span>SoLaCe ソラス</span><span class="ts-state">通常営業（12:00〜翌5:00）</span></li>
+    </ul>
+  </section>
 
+  <section class="health-card" aria-label="健康サマリー">
+    <span class="health-title">健康サマリー</span>
+    <div class="health-day">
+      <div class="health-date">2026年12月5日（土）の確定値</div>
+      <div class="health-grid">
+        <div class="health-item"><span class="hk">睡眠</span><span class="hv">2時間40分</span><span class="hn">実際に眠った時間のみ</span></div>
+        <div class="health-item"><span class="hk">SpO2最低</span><span class="hv">91%</span></div>
+        <div class="health-item"><span class="hk">歩数</span><span class="hv">3,075歩</span></div>
+        <div class="health-item"><span class="hk">安静時心拍</span><span class="hv">62</span></div>
+        <div class="health-item"><span class="hk">HRV</span><span class="hv">38.1ms</span></div>
+      </div>
+    </div>
+  </section>
+  </div>
+
+  <div class="tab-panel" id="panel-sales">
   <h2>今月（12月）の売上 <span class="en">DASHBOARD</span></h2>
   <p class="section-note">12/5時点 ・ 経過5日</p>
 
@@ -805,7 +832,7 @@
     <div class="forecast-head"><span class="forecast-title">月末着地予測（12月）</span><span style="color:var(--muted);font-size:.92rem">累計 ÷ 経過営業日 × 全営業日で計算（12/5時点）</span></div>
     <div style="display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;margin-top:6px"><span class="forecast-total">¥3,866,780</span><span>目標 ¥4,100,000 に対して <strong>94.3%</strong> ／ 不足 <strong>¥233,220</strong></span><span style="color:var(--warn);font-weight:800">このペースでは目標に届きません</span></div>
     <div class="bar" style="margin-top:10px"><i style="width:94.3%;background:var(--warn)"></i></div>
-    <p style="margin:10px 0 0;color:var(--muted);font-size:.9rem">店舗別の着地予測は「店舗詳細」タブにあります。月初5日分の予測のため、実際の着地とは大きくずれる場合があります。SoLaCeはデータなしのため予測なし。</p>
+    <p style="margin:10px 0 0;color:var(--muted);font-size:.9rem">店舗別の着地予測はこのタブの下部「店舗別 — 今月」にあります。月初5日分の予測のため、実際の着地とは大きくずれる場合があります。SoLaCeはデータなしのため予測なし。</p>
   </section>
 
   <section class="ai-card" aria-label="経営状況の要約">
@@ -813,95 +840,6 @@
     <p class="ai-body" id="aiSummary">12月は5日経過。このペースでは月末着地は目標に届かない見込みで、店舗別ではPSだけが目標超えペース。最優先はGSのペース回復。12/5はGSが大きく伸びて日商を押し上げた。11月はPSだけが目標達成で、3店舗合計は85.4%だった。</p>
   </section>
 
-  <section class="today-stores" aria-label="今日の店舗">
-    <h3 class="ts-title">今日の店舗（12/6）</h3>
-    <ul class="ts-list">
-      <li><span class="ts-name"><span class="store-badge badge-gs">GS</span>GS ゲームサルーン</span><span class="ts-state">コーヒーイベント（14:00〜23:00）</span></li>
-      <li><span class="ts-name"><span class="store-badge badge-ps">PS</span>PS ポケットサルーン</span><span class="ts-state closed">定休日（日曜）</span></li>
-      <li><span class="ts-name"><span class="store-badge badge-vs">VS</span>VS VSサルーン</span><span class="ts-state">通常営業（21:00〜翌5:00）</span></li>
-      <li><span class="ts-name"><span class="store-badge badge-solace">SoLaCe</span>SoLaCe ソラス</span><span class="ts-state">通常営業（12:00〜翌5:00）</span></li>
-    </ul>
-  </section>
-
-  <section class="health-card" aria-label="健康サマリー">
-    <span class="health-title">健康サマリー</span>
-    <div class="health-day">
-      <div class="health-date">2026年12月5日（土）の確定値</div>
-      <div class="health-grid">
-        <div class="health-item"><span class="hk">睡眠</span><span class="hv">2時間40分</span><span class="hn">実際に眠った時間のみ</span></div>
-        <div class="health-item"><span class="hk">SpO2最低</span><span class="hv">91%</span></div>
-        <div class="health-item"><span class="hk">歩数</span><span class="hv">3,075歩</span></div>
-        <div class="health-item"><span class="hk">安静時心拍</span><span class="hv">62</span></div>
-        <div class="health-item"><span class="hk">HRV</span><span class="hv">38.1ms</span></div>
-      </div>
-    </div>
-  </section>
-
-  <section class="transport-ext" aria-label="JR・名鉄・バス時刻表">
-    <div class="ai-title">JR・名鉄・バスの時刻表</div>
-    <p style="margin:6px 0 0;color:var(--muted);font-size:.92rem">発車時刻は各サイトで確認してください。</p>
-    <div class="transport-grid">
-      <div class="tp-box"><h4>JR東海</h4><p>中央線・東海道線・関西線の時刻表と運行情報。</p><a href="https://railway.jr-central.co.jp/time-table/" target="_blank" rel="noopener">JR東海 時刻表</a><a href="https://trafficinfo.jr-central.co.jp/" target="_blank" rel="noopener">運行情報</a><a href="https://www.google.com/search?q=%E5%90%8D%E5%8F%A4%E5%B1%8B%E9%A7%85+JR+%E6%99%82%E5%88%BB%E8%A1%A8" target="_blank" rel="noopener">Googleで「名古屋駅 JR 時刻表」を検索</a></div>
-      <div class="tp-box"><h4>名鉄</h4><p>名古屋本線・犬山線・常滑線の時刻表と運行情報。</p><a href="https://www.meitetsu.co.jp/railway/timetable/" target="_blank" rel="noopener">名鉄 時刻表</a><a href="https://www.meitetsu.co.jp/emergency/" target="_blank" rel="noopener">運行情報</a><a href="https://www.google.com/search?q=%E5%90%8D%E9%89%84%E5%90%8D%E5%8F%A4%E5%B1%8B%E9%A7%85+%E6%99%82%E5%88%BB%E8%A1%A8" target="_blank" rel="noopener">Googleで「名鉄名古屋駅 時刻表」を検索</a></div>
-      <div class="tp-box"><h4>バス（名古屋市営・名鉄バス）</h4><p>停留所名で検索してください。</p><a href="https://www.kotsu.city.nagoya.jp/" target="_blank" rel="noopener">名古屋市交通局</a><a href="https://www.meitetsu-bus.co.jp/" target="_blank" rel="noopener">名鉄バス</a><a href="https://www.google.com/search?q=%E5%90%8D%E5%8F%A4%E5%B1%8B+%E3%83%90%E3%82%B9+%E6%99%82%E5%88%BB%E8%A1%A8" target="_blank" rel="noopener">Googleで「名古屋 バス 時刻表」を検索</a></div>
-    </div>
-  </section>
-
-  <section class="info-strip" aria-label="運行情報と地震情報">
-    <div class="dev-card">
-      <div class="dev-label">運行情報</div>
-      <div class="info-main alert">地下鉄 一部運休（不発弾処理）</div>
-      <div class="info-sub">本日12/6は不発弾処理のため、9:30から地下鉄東山線 栄〜池下間と桜通線 太閤通〜今池間が運休（規制解除まで）。市バスも一部迂回。取得日時：12月6日 朝（名古屋市交通局）<a href="https://www.kotsu.city.nagoya.jp/rp/emergency/" target="_blank" rel="noopener">公式運行情報</a></div>
-    </div>
-    <div class="dev-card">
-      <div class="dev-label">地震情報（直近1件）</div>
-      <div class="info-main" id="quakeMain">取得中…</div>
-      <div class="info-sub" id="quakeSub"></div>
-    </div>
-  </section>
-
-  <section class="horo-card" aria-label="今日の星占い 蟹座">
-    <div class="horo-head">
-      <span class="horo-title"><span class="horo-sign" aria-hidden="true">♋</span>今日の星占い ・ 蟹座</span>
-      <span class="horo-rank">12星座中 12位</span>
-    </div>
-    <div class="horo-date">2026年12月6日（日）</div>
-    <div class="horo-stars"><span class="horo-stars-label">総合運</span>★☆☆☆☆</div>
-    <p class="horo-comment">威張った印象を与えないよう、ポジティブな言葉と穏やかな話し方を心がけると平和な1日に。金運は協力者が現れる可能性。</p>
-    <div class="horo-lucky">
-      <span><span class="lk">ラッキーアイテム</span><span class="lv">インセンス</span></span>
-      <span><span class="lk">ラッキーカラー</span><span class="lv"><span class="horo-swatch" style="background:#ff8c1a"></span>オレンジ</span></span>
-    </div>
-    <div class="horo-source">出典：モデルプレス（Ray）・2026年12月6日</div>
-  </section>
-
-  </div>
-
-  <div class="tab-panel" id="panel-overview">
-  <p class="lead">12月は<strong>12/5時点の途中経過</strong>、11月は<strong>確定値</strong>。SoLaCeの11月 ¥476,500 は参考値（合計には含まない）。</p>
-
-  <h2>先月 vs 今月 <span class="en">LAST MONTH vs THIS MONTH</span></h2>
-  <p class="section-note">（ ）内は達成率。客数・客単価のみ10月の値。合計は3店舗分のみ。</p>
-  <div class="card-section" style="padding:0;overflow:hidden">
-  <div class="table-wrap">
-    <table>
-      <thead><tr><th>店舗</th><th>11月 確定</th><th>11月 客数（10月）</th><th>11月 客単価（10月）</th><th>12月 累計</th><th>12月 目標</th><th>目標進捗</th><th>着地予測</th></tr></thead>
-      <tbody>
-        <tr><td>GS ゲームサルーン</td><td data-l="11月 確定">¥1,517,050（84.3%）</td><td data-l="11月 客数（10月）">296名（300名）</td><td data-l="11月 客単価（10月）">¥5,125（¥5,333）</td><td data-l="12月 累計">¥305,600</td><td data-l="12月 目標">¥2,200,000</td><td data-l="目標進捗">13.9%</td><td data-l="着地予測">¥1,894,720</td></tr>
-        <tr><td>PS ポケットサルーン</td><td data-l="11月 確定">¥976,200（108.5%）</td><td data-l="11月 客数（10月）">166名（191名）</td><td data-l="11月 客単価（10月）">¥5,880（¥5,939）</td><td data-l="12月 累計">¥239,700</td><td data-l="12月 目標">¥1,000,000</td><td data-l="目標進捗">24.0%</td><td data-l="着地予測">¥1,102,620</td></tr>
-        <tr><td>VS VSサルーン</td><td data-l="11月 確定">¥497,200（62.2%）</td><td data-l="11月 客数（10月）">122名（157名）</td><td data-l="11月 客単価（10月）">¥4,075（¥4,589）</td><td data-l="12月 累計">¥167,200</td><td data-l="12月 目標">¥900,000</td><td data-l="目標進捗">18.6%</td><td data-l="着地予測">¥869,440</td></tr>
-        <tr><td>SoLaCe（ソラス）※参考値</td><td data-l="11月 確定">¥476,500（59.6%・11月確定）</td><td data-l="11月 客数（10月）">—（データなし）</td><td data-l="11月 客単価（10月）">—（データなし）</td><td data-l="12月 累計">未取得</td><td data-l="12月 目標">¥1,100,000</td><td data-l="目標進捗">—</td><td data-l="着地予測">—</td></tr>
-      </tbody>
-      <tfoot><tr><td>3店舗 合計</td><td data-l="11月 確定">¥2,990,450（85.4%）</td><td data-l="11月 客数（10月）">584名（648名）</td><td data-l="11月 客単価（10月）">¥5,121（¥5,332）</td><td data-l="12月 累計">¥712,500</td><td data-l="12月 目標">¥4,100,000</td><td data-l="目標進捗">17.4%</td><td data-l="着地予測">¥3,866,780</td></tr></tfoot>
-    </table>
-  </div>
-  </div>
-  <p class="foot-note">12月の客数：GS 35名 ／ PS 35名 ／ VS 16名（計86名）。客単価：GS ¥4,274 ／ PS ¥4,285 ／ VS ¥6,406</p>
-  <p class="foot-note">損益ライン GS ¥1,650,000 ／ PS ¥800,000 ／ VS ¥560,000 ／ SoLaCe ¥750,000（試算）</p>
-
-  </div>
-
-  <div class="tab-panel" id="panel-stores">
   <h2>店舗別 — 今月 <span class="en">DECEMBER</span></h2>
   <p class="section-note">12/5時点 ・ 経過5日</p>
 
@@ -969,6 +907,29 @@
     <span class="s-num">12月分は未取得</span>
     <span class="s-note">目標 ¥1,100,000 ／ 11月 ¥476,500（59.6%・確定）</span>
   </div>
+  </div>
+
+  <div class="tab-panel" id="panel-overview">
+  <p class="lead">12月は<strong>12/5時点の途中経過</strong>、11月は<strong>確定値</strong>。SoLaCeの11月 ¥476,500 は参考値（合計には含まない）。</p>
+
+  <h2>先月 vs 今月 <span class="en">LAST MONTH vs THIS MONTH</span></h2>
+  <p class="section-note">（ ）内は達成率。客数・客単価のみ10月の値。合計は3店舗分のみ。</p>
+  <div class="card-section" style="padding:0;overflow:hidden">
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>店舗</th><th>11月 確定</th><th>11月 客数（10月）</th><th>11月 客単価（10月）</th><th>12月 累計</th><th>12月 目標</th><th>目標進捗</th><th>着地予測</th></tr></thead>
+      <tbody>
+        <tr><td>GS ゲームサルーン</td><td data-l="11月 確定">¥1,517,050（84.3%）</td><td data-l="11月 客数（10月）">296名（300名）</td><td data-l="11月 客単価（10月）">¥5,125（¥5,333）</td><td data-l="12月 累計">¥305,600</td><td data-l="12月 目標">¥2,200,000</td><td data-l="目標進捗">13.9%</td><td data-l="着地予測">¥1,894,720</td></tr>
+        <tr><td>PS ポケットサルーン</td><td data-l="11月 確定">¥976,200（108.5%）</td><td data-l="11月 客数（10月）">166名（191名）</td><td data-l="11月 客単価（10月）">¥5,880（¥5,939）</td><td data-l="12月 累計">¥239,700</td><td data-l="12月 目標">¥1,000,000</td><td data-l="目標進捗">24.0%</td><td data-l="着地予測">¥1,102,620</td></tr>
+        <tr><td>VS VSサルーン</td><td data-l="11月 確定">¥497,200（62.2%）</td><td data-l="11月 客数（10月）">122名（157名）</td><td data-l="11月 客単価（10月）">¥4,075（¥4,589）</td><td data-l="12月 累計">¥167,200</td><td data-l="12月 目標">¥900,000</td><td data-l="目標進捗">18.6%</td><td data-l="着地予測">¥869,440</td></tr>
+        <tr><td>SoLaCe（ソラス）※参考値</td><td data-l="11月 確定">¥476,500（59.6%・11月確定）</td><td data-l="11月 客数（10月）">—（データなし）</td><td data-l="11月 客単価（10月）">—（データなし）</td><td data-l="12月 累計">未取得</td><td data-l="12月 目標">¥1,100,000</td><td data-l="目標進捗">—</td><td data-l="着地予測">—</td></tr>
+      </tbody>
+      <tfoot><tr><td>3店舗 合計</td><td data-l="11月 確定">¥2,990,450（85.4%）</td><td data-l="11月 客数（10月）">584名（648名）</td><td data-l="11月 客単価（10月）">¥5,121（¥5,332）</td><td data-l="12月 累計">¥712,500</td><td data-l="12月 目標">¥4,100,000</td><td data-l="目標進捗">17.4%</td><td data-l="着地予測">¥3,866,780</td></tr></tfoot>
+    </table>
+  </div>
+  </div>
+  <p class="foot-note">12月の客数：GS 35名 ／ PS 35名 ／ VS 16名（計86名）。客単価：GS ¥4,274 ／ PS ¥4,285 ／ VS ¥6,406</p>
+  <p class="foot-note">損益ライン GS ¥1,650,000 ／ PS ¥800,000 ／ VS ¥560,000 ／ SoLaCe ¥750,000（試算）</p>
 
   </div>
 
@@ -1305,6 +1266,44 @@
   </div>
 
   <p class="sched-note">12月6日 朝時点の予定（Googleカレンダー sattimaxy）</p>
+
+  <section class="info-strip" aria-label="運行情報と地震情報">
+    <div class="dev-card">
+      <div class="dev-label">運行情報</div>
+      <div class="info-main alert">地下鉄 一部運休（不発弾処理）</div>
+      <div class="info-sub">本日12/6は不発弾処理のため、9:30から地下鉄東山線 栄〜池下間と桜通線 太閤通〜今池間が運休（規制解除まで）。市バスも一部迂回。取得日時：12月6日 朝（名古屋市交通局）<a href="https://www.kotsu.city.nagoya.jp/rp/emergency/" target="_blank" rel="noopener">公式運行情報</a></div>
+    </div>
+    <div class="dev-card">
+      <div class="dev-label">地震情報（直近1件）</div>
+      <div class="info-main" id="quakeMain">取得中…</div>
+      <div class="info-sub" id="quakeSub"></div>
+    </div>
+  </section>
+
+  <section class="transport-ext" aria-label="JR・名鉄・バス時刻表">
+    <div class="ai-title">JR・名鉄・バスの時刻表</div>
+    <p style="margin:6px 0 0;color:var(--muted);font-size:.92rem">発車時刻は各サイトで確認してください。</p>
+    <div class="transport-grid">
+      <div class="tp-box"><h4>JR東海</h4><p>中央線・東海道線・関西線の時刻表と運行情報。</p><a href="https://railway.jr-central.co.jp/time-table/" target="_blank" rel="noopener">JR東海 時刻表</a><a href="https://trafficinfo.jr-central.co.jp/" target="_blank" rel="noopener">運行情報</a><a href="https://www.google.com/search?q=%E5%90%8D%E5%8F%A4%E5%B1%8B%E9%A7%85+JR+%E6%99%82%E5%88%BB%E8%A1%A8" target="_blank" rel="noopener">Googleで「名古屋駅 JR 時刻表」を検索</a></div>
+      <div class="tp-box"><h4>名鉄</h4><p>名古屋本線・犬山線・常滑線の時刻表と運行情報。</p><a href="https://www.meitetsu.co.jp/railway/timetable/" target="_blank" rel="noopener">名鉄 時刻表</a><a href="https://www.meitetsu.co.jp/emergency/" target="_blank" rel="noopener">運行情報</a><a href="https://www.google.com/search?q=%E5%90%8D%E9%89%84%E5%90%8D%E5%8F%A4%E5%B1%8B%E9%A7%85+%E6%99%82%E5%88%BB%E8%A1%A8" target="_blank" rel="noopener">Googleで「名鉄名古屋駅 時刻表」を検索</a></div>
+      <div class="tp-box"><h4>バス（名古屋市営・名鉄バス）</h4><p>停留所名で検索してください。</p><a href="https://www.kotsu.city.nagoya.jp/" target="_blank" rel="noopener">名古屋市交通局</a><a href="https://www.meitetsu-bus.co.jp/" target="_blank" rel="noopener">名鉄バス</a><a href="https://www.google.com/search?q=%E5%90%8D%E5%8F%A4%E5%B1%8B+%E3%83%90%E3%82%B9+%E6%99%82%E5%88%BB%E8%A1%A8" target="_blank" rel="noopener">Googleで「名古屋 バス 時刻表」を検索</a></div>
+    </div>
+  </section>
+
+  <section class="horo-card" aria-label="今日の星占い 蟹座">
+    <div class="horo-head">
+      <span class="horo-title"><span class="horo-sign" aria-hidden="true">♋</span>今日の星占い ・ 蟹座</span>
+      <span class="horo-rank">12星座中 12位</span>
+    </div>
+    <div class="horo-date">2026年12月6日（日）</div>
+    <div class="horo-stars"><span class="horo-stars-label">総合運</span>★☆☆☆☆</div>
+    <p class="horo-comment">威張った印象を与えないよう、ポジティブな言葉と穏やかな話し方を心がけると平和な1日に。金運は協力者が現れる可能性。</p>
+    <div class="horo-lucky">
+      <span><span class="lk">ラッキーアイテム</span><span class="lv">インセンス</span></span>
+      <span><span class="lk">ラッキーカラー</span><span class="lv"><span class="horo-swatch" style="background:#ff8c1a"></span>オレンジ</span></span>
+    </div>
+    <div class="horo-source">出典：モデルプレス（Ray）・2026年12月6日</div>
+  </section>
   </div>
 
   <footer>データ基準：12/5時点 ／ 12月目標：GS ¥2,200,000・PS ¥1,000,000・VS ¥900,000・SoLaCe ¥1,100,000</footer>
