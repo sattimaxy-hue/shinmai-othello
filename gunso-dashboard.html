@@ -2143,12 +2143,12 @@
     }
     function isOpen(store, d){ return getStatus(store, d).isOpen; }
     var banner=document.getElementById('liveBanner'), bText=document.getElementById('liveBannerText'), nBtn=document.getElementById('notifyBtn'), salesEl=document.getElementById('liveSales'), noteEl=document.getElementById('notifyNote');
-    // 当日売上 = 最新営業日 12/4 分（ページ内の店舗カード「前日売上（12/4）」と同値）。SoLaCeは12月データなし。
-    var TODAY_LABEL='12/4';
+    // 当日売上 = 最新営業日 12/5 分。SoLaCeは12月データなし。
+    var TODAY_LABEL='12/5';
     var STORES=[
-      {id:'GS',label:'GS ゲームサルーン',today:55600},
-      {id:'PS',label:'PS ポケットサルーン',today:61000},
-      {id:'VS',label:'VS VSサルーン',today:97200},
+      {id:'GS',label:'GS ゲームサルーン',today:156000},
+      {id:'PS',label:'PS ポケットサルーン',today:89700},
+      {id:'VS',label:'VS VSサルーン',today:19500},
       {id:'SoLaCe',label:'SoLaCe ソラス',today:null}
     ];
     function yen(n){ return '¥'+n.toLocaleString('ja-JP'); }
