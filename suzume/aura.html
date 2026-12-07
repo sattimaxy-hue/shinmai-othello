@@ -5,126 +5,151 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>すずめ雀ヘルパー 軍曹版（XREAL AURA / スクロールなし）</title>
 <style>
-  /* 軍曹（XREAL AURA）ブラウザ向け: 1画面に収めるタブ式レイアウト。ページ自体はスクロールしない。
-     衛人コックピット風スキンは維持しつつ、操作はタブ切替＋タップで完結させる。 */
+  /* 軍曹（XREAL AURA）ブラウザ向け: 1画面タブ式・スクロールなし。
+     分かりやすさ優先: 手順は番号つき、専門用語には短い説明、結果は「結論→内訳」の順に大きく出す。 */
   :root {
     --cy:#57f7ff; --cy-dim:rgba(87,247,255,.38); --cy-faint:rgba(87,247,255,.14);
-    --tx:#d7f3f5; --tx-dim:#8fb8bd; --amber:#ffb02e; --alert:#ff5347; --green:#3dff8e; --red:#ff6b5e;
+    --tx:#e6f7f8; --tx-dim:#a8ccd1; --amber:#ffb02e; --alert:#ff5347; --green:#3dff8e; --red:#ff6b5e;
   }
   * { box-sizing:border-box; }
   html, body { height:100%; }
   body { margin:0; font-family:-apple-system,"Hiragino Sans",sans-serif; color:var(--tx); height:100vh; overflow:hidden;
     background:
-      linear-gradient(rgba(87,247,255,.045) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(87,247,255,.045) 1px, transparent 1px),
-      radial-gradient(ellipse at 50% -10%, rgba(0,120,140,.20), transparent 55%), #04070a;
+      linear-gradient(rgba(87,247,255,.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(87,247,255,.04) 1px, transparent 1px),
+      radial-gradient(ellipse at 50% -10%, rgba(0,120,140,.18), transparent 55%), #04070a;
     background-size:28px 28px, 28px 28px, auto, auto; }
   #app { height:100vh; display:flex; flex-direction:column; padding:10px 14px; max-width:1100px; margin:0 auto; }
   header { display:flex; align-items:center; gap:14px; border:1px solid var(--cy-dim); background:rgba(7,19,24,.92);
     padding:8px 12px; clip-path:polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px)); }
-  .sys { font-size:11px; letter-spacing:.2em; color:var(--cy); font-family:ui-monospace,Menlo,Consolas,monospace; white-space:nowrap; }
-  h1 { font-size:18px; letter-spacing:.1em; color:#eafdff; text-shadow:0 0 10px rgba(87,247,255,.5); margin:0; white-space:nowrap; }
+  h1 { font-size:18px; letter-spacing:.06em; color:#eafdff; margin:0; white-space:nowrap; }
   .tabs { display:flex; gap:8px; margin-left:auto; }
-  .tab { font-size:15px; font-weight:700; padding:9px 16px; border:1px solid var(--cy-dim); background:rgba(0,40,50,.35);
+  .tab { font-size:16px; font-weight:700; padding:10px 18px; border:1px solid var(--cy-dim); background:rgba(0,40,50,.35);
     color:var(--tx); cursor:pointer; clip-path:polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px)); }
   .tab.active { background:var(--cy); color:#03222a; border-color:var(--cy); box-shadow:0 0 12px rgba(87,247,255,.45); }
   .panel { flex:1; min-height:0; margin-top:10px; border:1px solid var(--cy-dim); background:rgba(7,19,24,.92);
-    padding:12px 14px; overflow:auto; clip-path:polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px)); }
+    padding:14px 16px; overflow:auto; clip-path:polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px)); }
   .panel.hidden { display:none; }
-  .cols { display:flex; gap:16px; height:100%; }
-  .colSet { width:300px; flex:none; }
+  .cols { display:flex; gap:18px; height:100%; }
+  .colSet { width:308px; flex:none; }
   .colMain { flex:1; min-width:0; }
-  h2 { font-size:14px; margin:0 0 8px; letter-spacing:.08em; color:var(--cy); border-left:4px solid var(--cy); padding-left:8px; }
+  h2 { font-size:17px; margin:0 0 4px; color:#eafdff; font-weight:800; }
+  h2 .num { display:inline-block; background:var(--cy); color:#03222a; border-radius:50%; width:24px; height:24px;
+    text-align:center; line-height:24px; font-size:15px; margin-right:7px; vertical-align:1px; }
+  .sub { font-size:13px; color:var(--tx-dim); line-height:1.5; margin:0 0 10px; }
   .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
-  button { font-size:14px; padding:8px 12px; border:1px solid var(--cy-dim); background:rgba(0,40,50,.35); color:var(--tx);
+  button { font-size:14.5px; padding:9px 13px; border:1px solid var(--cy-dim); background:rgba(0,40,50,.35); color:var(--tx);
     cursor:pointer; clip-path:polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px)); }
-  button.primary { background:var(--cy); color:#03222a; border-color:var(--cy); font-weight:800; box-shadow:0 0 12px rgba(87,247,255,.4); }
-  button:disabled { opacity:.32; cursor:default; box-shadow:none; }
-  select, input[type="file"] { background:#0a1a20; color:var(--tx); border:1px solid var(--cy-dim); padding:6px; font-size:13.5px; }
-  input[type="checkbox"] { accent-color:var(--cy); width:16px; height:16px; vertical-align:-3px; }
+  button.primary { background:var(--cy); color:#03222a; border-color:var(--cy); font-weight:800; font-size:16.5px; padding:11px 20px;
+    box-shadow:0 0 12px rgba(87,247,255,.4); }
+  button:disabled { opacity:.35; cursor:default; box-shadow:none; }
+  select, input[type="file"] { background:#0a1a20; color:var(--tx); border:1px solid var(--cy-dim); padding:7px; font-size:14px; }
+  input[type="checkbox"] { accent-color:var(--cy); width:18px; height:18px; vertical-align:-3px; }
+  label.chk { font-size:15px; display:block; margin:8px 0; cursor:pointer; }
   .note { font-size:12.5px; color:var(--tx-dim); line-height:1.5; }
+  .bigStatus { font-size:19px; font-weight:800; color:#eafdff; background:rgba(0,60,72,.5); border:1px solid var(--cy-dim);
+    padding:8px 12px; margin-top:10px; }
+  .bigStatus b { color:var(--amber); }
   .tile { display:inline-flex; flex-direction:column; align-items:center; justify-content:center;
     width:46px; height:62px; background:linear-gradient(160deg,#12262d,#081318 70%); border:1px solid var(--cy-dim);
     border-bottom:3px solid rgba(87,247,255,.55); font-weight:800; user-select:none; color:#eafdff;
     clip-path:polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 7px 100%, 0 calc(100% - 7px)); }
-  .tile .big { font-size:24px; line-height:1; text-shadow:0 0 9px rgba(87,247,255,.5); }
-  .tile .small { font-size:9px; color:var(--tx-dim); margin-top:3px; letter-spacing:.12em; }
-  .tile.red .big { color:var(--red); text-shadow:0 0 9px rgba(255,83,71,.65); }
+  .tile .big { font-size:24px; line-height:1; }
+  .tile .small { font-size:9.5px; color:var(--tx-dim); margin-top:3px; letter-spacing:.08em; }
+  .tile.red .big { color:var(--red); }
   .tile.red { border-color:rgba(255,107,94,.55); }
   .tile.hon .big { font-size:22px; }
-  .tile.hon.h .big { color:var(--green); text-shadow:0 0 9px rgba(61,255,142,.6); }
+  .tile.hon.h .big { color:var(--green); }
   .tile.hon.c .big { color:var(--red); }
   .tile.clickable { cursor:pointer; }
-  .tile.mini { width:30px; height:41px; }
-  .tile.mini .big { font-size:15px; }
+  .tile.mini { width:32px; height:44px; }
+  .tile.mini .big { font-size:16px; }
   .tile.mini .small { display:none; }
-  #handTiles { display:flex; gap:6px; flex-wrap:wrap; min-height:72px; padding:10px; align-items:center;
-    background:rgba(3,12,16,.9); border:1px solid var(--cy-dim); box-shadow:inset 0 0 22px rgba(0,229,255,.07); }
-  #handTiles .empty { color:var(--tx-dim); font-size:13.5px; }
+  #handTiles { display:flex; gap:6px; flex-wrap:wrap; min-height:74px; padding:10px; align-items:center;
+    background:rgba(3,12,16,.9); border:1px solid var(--cy-dim); }
+  #handTiles .empty { color:var(--tx-dim); font-size:14.5px; }
   .palette { display:grid; grid-template-columns:repeat(6,1fr); gap:6px; }
   .palette button { padding:5px 0 3px; display:flex; flex-direction:column; align-items:center; background:rgba(0,40,50,.30); }
   .palette button .big { font-size:20px; font-weight:800; line-height:1.15; color:#eafdff; }
-  .palette button .small { font-size:9px; color:var(--tx-dim); letter-spacing:.08em; }
+  .palette button .small { font-size:9.5px; color:var(--tx-dim); letter-spacing:.06em; }
   .palette button.redBtn .big { color:var(--red); }
   .palette button.honH .big { color:var(--green); }
   .palette button.honC .big { color:var(--red); }
   .doraPal { display:flex; gap:5px; flex-wrap:wrap; }
   .chip { display:inline-flex; align-items:center; gap:4px; background:rgba(0,40,50,.4); border:1px solid var(--cy-dim);
-    padding:2px 8px 2px 3px; font-size:12.5px; cursor:pointer; color:var(--tx);
+    padding:2px 8px 2px 3px; font-size:13px; cursor:pointer; color:var(--tx);
     clip-path:polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 7px 100%, 0 calc(100% - 7px)); }
   .sel { outline:2px solid var(--amber); outline-offset:1px; box-shadow:0 0 10px rgba(255,176,46,.45); }
-  #advice { line-height:1.6; font-size:16px; }
-  #advice .top { font-size:24px; font-weight:800; color:#eafdff; text-shadow:0 0 12px rgba(87,247,255,.55); }
-  #advice li { margin:9px 0; font-size:16.5px; }
+  /* 結果表示 */
+  .verdict { display:flex; gap:18px; align-items:center; }
+  .verdictTile { font-size:64px; font-weight:800; color:var(--cy); border:2px solid var(--cy); padding:8px 26px;
+    background:rgba(0,60,72,.45); text-shadow:0 0 16px rgba(87,247,255,.55); white-space:nowrap; }
+  .verdictTile.red { color:var(--red); border-color:var(--red); text-shadow:0 0 16px rgba(255,83,71,.55); }
+  .verdictLabel { font-size:15px; color:var(--tx-dim); letter-spacing:.14em; }
+  .verdictMain { font-size:30px; font-weight:800; color:#eafdff; line-height:1.3; }
+  .factGrid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:14px; }
+  .fact { border:1px solid var(--cy-dim); background:rgba(0,40,50,.30); padding:10px 12px; }
+  .fact .k { font-size:13px; color:var(--tx-dim); letter-spacing:.1em; }
+  .fact .v { font-size:21px; font-weight:800; color:#eafdff; margin-top:2px; line-height:1.35; }
+  .dg { display:inline-block; font-size:14.5px; font-weight:800; padding:2px 10px; border:1px solid; vertical-align:2px; }
+  .dg.safe { color:var(--green); border-color:var(--green); }
+  .dg.low { color:var(--cy); border-color:var(--cy); }
+  .dg.mid { color:var(--amber); border-color:var(--amber); }
+  .dg.high { color:var(--alert); border-color:var(--alert); }
+  .others { margin-top:14px; font-size:15.5px; line-height:1.65; }
+  .others .ttl { font-size:13px; color:var(--tx-dim); letter-spacing:.1em; margin-bottom:4px; }
+  .others li { margin:5px 0; }
   .warn { color:var(--amber); }
   .win { color:var(--red); }
-  #fieldPhotoImg { max-height:190px; max-width:100%; border:1px solid var(--cy-dim); }
+  #fieldPhotoImg { max-height:180px; max-width:100%; border:1px solid var(--cy-dim); }
   .dlist { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:5px; }
-  .dlist .who { font-size:12.5px; color:var(--tx-dim); min-width:46px; }
+  .dlist .who { font-size:13px; color:var(--tx-dim); min-width:52px; }
+  .steps { display:flex; gap:14px; flex-wrap:wrap; font-size:14px; color:var(--tx-dim); margin:2px 0 10px; }
+  .steps b { color:var(--cy); }
 </style>
 </head>
 <body>
 <div id="app">
   <header>
-    <span class="sys">SUZUME ASSIST // AURA</span>
-    <h1>すずめ雀ヘルパー 軍曹版</h1>
+    <h1>すずめ雀ヘルパー（軍曹版）</h1>
     <nav class="tabs">
-      <button class="tab active" data-tab="hand">1 手牌</button>
-      <button class="tab" data-tab="field">2 場・危険度</button>
-      <button class="tab" data-tab="advice">3 アドバイス</button>
+      <button class="tab active" data-tab="hand">① 手牌を入れる</button>
+      <button class="tab" data-tab="field">② 場の捨て牌</button>
+      <button class="tab" data-tab="advice">③ おすすめ</button>
     </nav>
   </header>
 
   <section class="panel" id="panel-hand">
     <div class="cols">
       <div class="colSet">
-        <h2>SYS.01 設定（ドラ・親）</h2>
+        <h2><span class="num">1</span>ドラをえらぶ</h2>
+        <p class="sub">このゲームのドラは「表示牌そのもの」。持ってると1枚1点。</p>
         <div class="doraPal" id="doraPalette"></div>
-        <div class="row" style="margin-top:10px">
-          <label><input type="checkbox" id="dealerChk"> 親（+2点）</label>
-          <label><input type="checkbox" id="doraRedChk" disabled> 表示牌が赤</label>
-        </div>
-        <div class="note" id="doraLabel" style="margin-top:6px">ドラ: 未設定</div>
-        <p class="note" style="margin-top:10px">ドラは表示牌そのもの。赤いドラは1枚2点。表示牌が赤なら、その赤は場に残らない。</p>
+        <div class="bigStatus" id="doraLabel">いまのドラ: <b>未設定</b></div>
+        <label class="chk"><input type="checkbox" id="doraRedChk" disabled> ドラ表示牌が赤牌</label>
+        <p class="sub" style="margin-top:-4px">表示牌が赤だと、その数字の赤は場に残らない。</p>
+        <label class="chk"><input type="checkbox" id="dealerChk"> 自分が親（アガリで+2点）</label>
       </div>
       <div class="colMain">
-        <h2>SYS.02 手牌（5枚＝待ち／6枚＝捨て牌相談）</h2>
-        <div id="handTiles"><span class="empty">下のパレットから牌をタップして追加（タップで外せる）</span></div>
+        <h2><span class="num">2</span>手牌をタップで追加</h2>
+        <p class="sub">5枚＝待ちの相談、6枚＝何を切るかの相談。手牌をタップすると外せる。赤牌は各数字1枚だけ。</p>
+        <div id="handTiles"><span class="empty">まだ何も入ってないよ</span></div>
         <div class="palette" id="handPalette" style="margin-top:10px"></div>
-        <div class="row" style="margin-top:10px">
-          <button id="clearBtn">クリア</button>
-          <button id="sampleBtn">例題</button>
+        <div class="row" style="margin-top:12px">
+          <button id="clearBtn">全部クリア</button>
+          <button id="sampleBtn">例題を入れる</button>
           <span class="note" id="handCount">0 / 6 枚</span>
-          <button id="adviseBtn" class="primary" style="margin-left:auto">おすすめを聞く →</button>
+          <button id="adviseBtn" class="primary" style="margin-left:auto">おすすめを見る →</button>
         </div>
       </div>
     </div>
   </section>
 
   <section class="panel hidden" id="panel-field">
-    <h2>SYS.03 場を見る（写真＋捨て牌入力 → 危険牌予測）</h2>
+    <h2><span class="num">3</span>場の捨て牌を入れる（危険度の計算用）</h2>
+    <div class="steps"><span><b>手順1</b> 場の写真を撮る</span><span><b>手順2</b> 入力する人を選ぶ</span><span><b>手順3</b> その人の捨て牌をタップ</span></div>
     <div class="row">
-      <label>プレイヤー数
+      <label>対戦人数
         <select id="playerCountSel">
           <option value="2">2人</option>
           <option value="3">3人</option>
@@ -133,7 +158,7 @@
         </select>
       </label>
       <input type="file" id="fieldPhotoInput" accept="image/*" capture="environment">
-      <span class="note">写真は参照表示のみ（自動認識はまだ無い）</span>
+      <span class="note">写真は見て確認するためのもの（自動で読み取りはしない）</span>
     </div>
     <div id="fieldPhotoWrap" style="display:none; margin-top:8px">
       <img id="fieldPhotoImg" alt="場の写真">
@@ -141,14 +166,15 @@
     <div class="row" id="targetChips" style="margin-top:10px"></div>
     <div class="palette" id="discardPalette" style="margin-top:8px; grid-template-columns:repeat(11,1fr)"></div>
     <div id="discardLists" style="margin-top:6px"></div>
-    <p class="note" style="margin-top:8px">相手が捨てた牌はその相手に確定安全（フリテン）。危険度は見え牌から相手の手を推定するモンテカルロ計算（近似）。</p>
+    <p class="note" style="margin-top:8px">相手が一度捨てた牌は、その相手には絶対に安全（フリテン）。危険度は「見えている牌」から相手の手を推測する計算で、目安として出している。</p>
   </section>
 
   <section class="panel hidden" id="panel-advice">
-    <h2>SYS.04 アドバイス</h2>
-    <div id="advice">まだ聞いてないよ。「1 手牌」で手牌を入れて「おすすめを聞く」を押してね。</div>
-    <div class="row" style="margin-top:14px">
+    <h2><span class="num">4</span>おすすめ</h2>
+    <div id="advice"><p class="sub" style="font-size:15px">まだ聞いてないよ。「① 手牌を入れる」で手牌を5枚か6枚入れて、「おすすめを見る」を押してね。</p></div>
+    <div class="row" style="margin-top:16px">
       <button id="backBtn">← 手牌に戻る</button>
+      <button id="fieldBtn">場の捨て牌を入れる（危険度つきで再計算）</button>
     </div>
   </section>
 </div>
@@ -163,7 +189,6 @@
   var dora = null;
   var OPP_NAMES = ["相手A", "相手B", "相手C", "相手D"];
 
-  // ---------- タブ ----------
   function showTab(name) {
     ["hand", "field", "advice"].forEach(function (n) {
       document.getElementById("panel-" + n).classList.toggle("hidden", n !== name);
@@ -176,6 +201,7 @@
     t.addEventListener("click", function () { showTab(t.dataset.tab); });
   });
   document.getElementById("backBtn").addEventListener("click", function () { showTab("hand"); });
+  document.getElementById("fieldBtn").addEventListener("click", function () { showTab("field"); });
 
   function opts() {
     return {
@@ -217,7 +243,7 @@
   function renderHand() {
     var wrap = document.getElementById("handTiles");
     wrap.innerHTML = "";
-    if (hand.length === 0) wrap.innerHTML = '<span class="empty">下のパレットから牌をタップして追加（タップで外せる）</span>';
+    if (hand.length === 0) wrap.innerHTML = '<span class="empty">まだ何も入ってないよ</span>';
     hand.forEach(function (tile, i) {
       var el = tileEl(tile);
       el.classList.add("clickable");
@@ -225,11 +251,19 @@
       wrap.appendChild(el);
     });
     document.getElementById("handCount").textContent = hand.length + " / 6 枚";
+    var adv = document.getElementById("adviseBtn");
+    if (hand.length === 5 || hand.length === 6) {
+      adv.disabled = false;
+      adv.textContent = "おすすめを見る →";
+    } else {
+      adv.disabled = true;
+      adv.textContent = hand.length < 5 ? "あと " + (5 - hand.length) + " 枚入れてね" : "おすすめを見る →";
+    }
     var hp = document.getElementById("handPalette");
     hp.innerHTML = "";
     Suzume.TYPES.forEach(function (t) {
       [false, true].forEach(function (red) {
-        if (t === "H" || t === "C") { if (red) return; }
+        if ((t === "H" || t === "C") && red) return;
         var tile = Suzume.makeTile(t, t === "C" ? true : red);
         var b = document.createElement("button");
         if (red && t !== "C") b.className = "redBtn";
@@ -242,7 +276,6 @@
         hp.appendChild(b);
       });
     });
-    // ドラ
     var dc = document.getElementById("doraPalette");
     dc.innerHTML = "";
     var noneBtn = document.createElement("button");
@@ -261,20 +294,19 @@
     doraRedChk.disabled = !(dora && Suzume.isNumber(dora));
     if (doraRedChk.disabled) doraRedChk.checked = false;
     var doraText = dora ? (doraRedChk.checked && Suzume.isNumber(dora) ? "赤" + Suzume.typeLabel(dora) : Suzume.typeLabel(dora)) : null;
-    document.getElementById("doraLabel").textContent = "ドラ: " + (doraText || "未設定");
+    document.getElementById("doraLabel").innerHTML = "いまのドラ: <b>" + (doraText || "未設定") + "</b>";
   }
 
-  // ---------- 場 ----------
   function currentTargetList() { return fieldTarget === "self" ? ownDiscards : oppDiscards[fieldTarget]; }
   function renderField() {
     var tc = document.getElementById("targetChips");
     tc.innerHTML = "";
-    var targets = [{ key: "self", label: "自分の捨て牌" }];
-    for (var i = 0; i < playerCount() - 1; i++) targets.push({ key: i, label: OPP_NAMES[i] });
+    var targets = [{ key: "self", label: "自分", list: ownDiscards }];
+    for (var i = 0; i < playerCount() - 1; i++) targets.push({ key: i, label: OPP_NAMES[i], list: oppDiscards[i] });
     if (fieldTarget !== "self" && fieldTarget >= playerCount() - 1) fieldTarget = "self";
     targets.forEach(function (tg) {
       var b = document.createElement("button");
-      b.textContent = tg.label;
+      b.textContent = tg.label + "（" + tg.list.length + "）";
       if (String(fieldTarget) === String(tg.key)) b.classList.add("sel");
       b.addEventListener("click", function () { fieldTarget = tg.key; renderField(); });
       tc.appendChild(b);
@@ -341,39 +373,43 @@
   });
 
   // ---------- アドバイス ----------
-  function scoreBreakdownHtml(sc) {
-    var parts = [];
-    sc.sets.forEach(function (s) { parts.push(s.desc + " " + s.points + "点"); });
-    if (sc.yakuman) parts.push("役満「" + sc.yakuman.name + "」" + sc.yakuman.points + "点");
-    sc.bonuses.forEach(function (b) { parts.push(b.name + " " + b.points + "点"); });
-    return parts.join(" ＋ ");
+  function dgChip(e) {
+    if (!e) return "";
+    if (e.level === "safe") return '<span class="dg safe">安全</span>';
+    var lv = e.level === "high" ? "危険度 高" : e.level === "mid" ? "危険度 中" : "危険度 低";
+    return '<span class="dg ' + e.level + '">' + lv + ' 約' + Math.round(e.pAny * 100) + '%</span>';
   }
   document.getElementById("adviseBtn").addEventListener("click", function () {
     var o = opts();
     var adviceEl = document.getElementById("advice");
-    if (hand.length !== 5 && hand.length !== 6) {
-      adviceEl.innerHTML = '<span class="warn">手牌は5枚か6枚で入れてね（今 ' + hand.length + ' 枚）。</span>';
-      showTab("advice");
-      return;
-    }
     var res = Suzume.advise(hand, o);
     var html = "";
     if (res.mode === "six" && res.win) {
-      html += '<div class="top win">アガリ！ ' + res.score.finalScore + '点</div><div>' + scoreBreakdownHtml(res.score) + '</div>';
+      var parts = [];
+      res.score.sets.forEach(function (s) { parts.push(s.desc + " " + s.points + "点"); });
+      if (res.score.yakuman) parts.push("役満「" + res.score.yakuman.name + "」" + res.score.yakuman.points + "点");
+      res.score.bonuses.forEach(function (b) { parts.push(b.name + " " + b.points + "点"); });
+      html += '<div class="verdict"><div><div class="verdictLabel">結果</div>' +
+        '<div class="verdictMain"><span class="win">アガリ！ ' + res.score.finalScore + '点</span></div>' +
+        '<div class="sub" style="font-size:15px; margin-top:6px">' + parts.join(" ＋ ") + '</div></div></div>';
     } else if (res.mode === "five") {
       if (res.isTenpai) {
-        html += '<div class="top">テンパイ: ' + res.waits.map(function (w) { return w.label; }).join("・") + '待ち</div>';
-        html += '<div>待ち 合計' + res.totalWaitTiles + '枚／アガれば最大 ' + res.maxScore + '点</div>';
-        res.waits.forEach(function (w) {
-          html += '<div>' + w.label + ': 残り' + w.remaining + '枚' + (w.yakuman ? '（役満「' + w.yakuman + '」）' : '') + (w.furiten ? ' <span class="warn">フリテン（ロン不可）</span>' : '') + '</div>';
-        });
+        html += '<div class="verdictMain">テンパイ（アガリ待ち）</div>' +
+          '<div class="factGrid">' +
+          '<div class="fact"><div class="k">待ち牌</div><div class="v">' + res.waits.map(function (w) { return w.label; }).join("・") + '</div></div>' +
+          '<div class="fact"><div class="k">残り枚数</div><div class="v">合計 ' + res.totalWaitTiles + ' 枚</div></div>' +
+          '<div class="fact"><div class="k">アガった時の点数</div><div class="v">最大 ' + res.maxScore + ' 点</div></div></div>';
+        var fr = res.waits.filter(function (w) { return w.furiten; });
+        if (fr.length) html += '<p class="warn" style="margin-top:10px; font-size:15px">注意: ' + fr.map(function (w) { return w.label; }).join("・") + ' は自分が捨てた牌だからロンできない（ツモのみ）。</p>';
       } else {
-        html += '<div class="top">まだテンパイじゃない</div>';
+        html += '<div class="verdictMain">まだテンパイじゃない</div>';
         if (res.shapeOnlyWaits && res.shapeOnlyWaits.length) {
-          html += '<div class="warn">形は ' + res.shapeOnlyWaits.map(function (w) { return w.label; }).join("・") + ' で完成するけど点数不足（あと' + res.shapeOnlyWaits[0].shortBy + '点）。</div>';
+          html += '<p class="warn" style="font-size:15.5px; margin-top:8px">形は ' + res.shapeOnlyWaits.map(function (w) { return w.label; }).join("・") + ' で完成するけど、点数があと ' + res.shapeOnlyWaits[0].shortBy + ' 点足りなくてアガれない。</p>';
         }
         if (res.improvements && res.improvements.length) {
-          html += '<div>引くと前進する牌: ' + res.improvements.map(function (x) { return x.label + '（残り' + x.remaining + '）'; }).join("・") + '</div>';
+          html += '<div class="factGrid"><div class="fact"><div class="k">引くと前進する牌</div><div class="v">' +
+            res.improvements.map(function (x) { return x.label; }).join("・") + '</div></div>' +
+            '<div class="fact"><div class="k">有効牌の残り</div><div class="v">合計 ' + res.improvements.reduce(function (s, x) { return s + x.remaining; }, 0) + ' 枚</div></div></div>';
         }
       }
     } else if (res.mode === "six") {
@@ -382,23 +418,28 @@
         dg = Suzume.danger({ hand: hand, dora: o.dora, doraRed: o.doraRed, ownDiscards: ownDiscards.slice(), opponents: opponentsState(), samples: 1500, seed: 20261112 });
         if (dg && dg.error) dg = null;
       } catch (e) { dg = null; }
-      function dangerText(d) {
-        if (!dg) return "";
-        var e = dg.byKey[Suzume.tileKey(d.discard)];
-        if (!e) return "";
-        if (e.level === "safe") return ' <span style="color:#3dff8e"><b>安全（全員フリテン）</b></span>';
-        var lv = e.level === "high" ? "高" : e.level === "mid" ? "中" : "低";
-        return ' <span class="' + (e.level === "high" ? "warn" : "") + '">危険度' + lv + ' 約' + Math.round(e.pAny * 100) + '%（想定損失 約' + e.expectedLoss.toFixed(1) + '点）</span>';
+      var top = res.discards[0];
+      var topE = dg ? dg.byKey[Suzume.tileKey(top.discard)] : null;
+      html += '<div class="verdict"><div class="verdictTile ' + (Suzume.isRed(top.discard) ? "red" : "") + '">' + top.discardLabel + '</div>' +
+        '<div><div class="verdictLabel">切るのはこれ</div>' +
+        '<div class="verdictMain">' + top.discardLabel + ' を切る ' + dgChip(topE) + '</div>' +
+        '<div class="sub" style="font-size:14.5px; margin:4px 0 0">' + (top.reasons[0] || "") + '</div></div></div>';
+      html += '<div class="factGrid">' +
+        '<div class="fact"><div class="k">切った後の待ち</div><div class="v">' + (top.tenpai ? top.waits.map(function (w) { return w.label; }).join("・") + '（残り ' + top.totalWaitTiles + ' 枚）' : 'テンパイしない') + '</div></div>' +
+        '<div class="fact"><div class="k">アガった時の点数</div><div class="v">' + (top.tenpai ? '最大 ' + top.maxScore + ' 点' : '—') + '</div></div>' +
+        '<div class="fact"><div class="k">危険度（ロンされる確率）</div><div class="v">' + (topE ? (topE.level === "safe" ? "安全（全員フリテン）" : '約 ' + Math.round(topE.pAny * 100) + '%・当たると平均 ' + topE.expectedLoss.toFixed(1) + ' 点失う') : '場の入力なし') + '</div></div></div>';
+      if (res.score && res.score.shapeWin && !res.score.win) {
+        html += '<p class="warn" style="margin-top:10px; font-size:15px">今の6枚は形は完成してるけど ' + res.score.total + ' 点で、あと ' + (5 - res.score.total) + ' 点足りないからアガれない。</p>';
       }
-      if (res.score && res.score.shapeWin) {
-        html += '<div class="warn">形は完成してるけど ' + res.score.total + ' 点で、あと ' + (5 - res.score.total) + ' 点足りないから今はアガれない。</div>';
+      if (res.discards.length > 1) {
+        html += '<div class="others"><div class="ttl">他の候補</div><ol>';
+        res.discards.slice(1, 4).forEach(function (d) {
+          var e = dg ? dg.byKey[Suzume.tileKey(d.discard)] : null;
+          html += '<li><b>' + d.discardLabel + ' を切る</b> ' + dgChip(e) + '<br><span class="note" style="font-size:13.5px">' + (d.reasons[0] || "") + '</span></li>';
+        });
+        html += '</ol></div>';
       }
-      html += '<div class="top">おすすめは「' + res.discards[0].discardLabel + '」切り</div><ol>';
-      res.discards.slice(0, 4).forEach(function (d) {
-        html += '<li><b>' + d.discardLabel + ' を切る</b>' + (d.reasons.length ? ' — ' + d.reasons.join("／") : '') + dangerText(d) + '</li>';
-      });
-      html += '</ol>';
-      if (dg) html += '<div class="note">危険度は場の見え牌からの近似（相手' + opponentsState().length + '人×1500回推定）。場の入力は「2 場・危険度」タブで。</div>';
+      if (!dg) html += '<p class="note" style="margin-top:8px">危険度は「② 場の捨て牌」を入れると表示される。</p>';
     }
     adviceEl.innerHTML = html;
     showTab("advice");
