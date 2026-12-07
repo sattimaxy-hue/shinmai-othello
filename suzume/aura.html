@@ -50,27 +50,24 @@
   .bigStatus { font-size:19px; font-weight:800; color:#eafdff; background:rgba(0,60,72,.5); border:1px solid var(--cy-dim);
     padding:8px 12px; margin-top:10px; }
   .bigStatus b { color:var(--amber); }
-  .tile { display:inline-flex; flex-direction:column; align-items:center; justify-content:center;
-    width:46px; height:62px; background:linear-gradient(160deg,#12262d,#081318 70%); border:1px solid var(--cy-dim);
-    border-bottom:3px solid rgba(87,247,255,.55); font-weight:800; user-select:none; color:#eafdff;
-    clip-path:polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 7px 100%, 0 calc(100% - 7px)); }
-  .tile .big { font-size:24px; line-height:1; }
-  .tile .small { font-size:9.5px; color:var(--tx-dim); margin-top:3px; letter-spacing:.08em; }
-  .tile.red .big { color:var(--red); }
-  .tile.red { border-color:rgba(255,107,94,.55); }
-  .tile.hon .big { font-size:22px; }
-  .tile.hon.h .big { color:var(--green); }
-  .tile.hon.c .big { color:var(--red); }
+  .tile { position:relative; display:inline-flex; align-items:center; justify-content:center;
+    width:46px; height:62px; background:#f5f0eb; border:1px solid #cfc4b2; border-radius:6px;
+    box-shadow:0 3px 0 #a89a83, 0 5px 8px rgba(0,0,0,.5); user-select:none; overflow:hidden; }
+  .tile img.face { width:100%; height:100%; object-fit:cover; display:block; }
+  .tile .redBadge { position:absolute; top:1px; right:1px; background:#d43a2e; color:#fff; font-size:9px; font-weight:800;
+    line-height:1; padding:2px 3px; border-radius:3px; letter-spacing:.05em; }
+  .tile.red { box-shadow:0 3px 0 #a83a30, 0 5px 8px rgba(0,0,0,.5); border-color:#d98a80; }
   .tile.clickable { cursor:pointer; }
-  .tile.mini { width:32px; height:44px; }
-  .tile.mini .big { font-size:16px; }
-  .tile.mini .small { display:none; }
+  .tile.mini { width:32px; height:44px; border-radius:4px; }
+  .tile.mini .redBadge { font-size:7.5px; padding:1px 2px; }
   #handTiles { display:flex; gap:6px; flex-wrap:wrap; min-height:74px; padding:10px; align-items:center;
     background:rgba(3,12,16,.9); border:1px solid var(--cy-dim); }
   #handTiles .empty { color:var(--tx-dim); font-size:14.5px; }
   .palette { display:grid; grid-template-columns:repeat(6,1fr); gap:6px; }
   .palette button { padding:5px 0 3px; display:flex; flex-direction:column; align-items:center; background:rgba(0,40,50,.30); }
   .palette button .big { font-size:20px; font-weight:800; line-height:1.15; color:#eafdff; }
+  .palette button img.pface { height:46px; width:35px; object-fit:cover; border-radius:4px; border:1px solid #cfc4b2;
+    box-shadow:0 2px 0 #a89a83; background:#f5f0eb; }
   .palette button .small { font-size:9.5px; color:var(--tx-dim); letter-spacing:.06em; }
   .palette button.redBtn .big { color:var(--red); }
   .palette button.honH .big { color:var(--green); }
@@ -82,9 +79,11 @@
   .sel { outline:2px solid var(--amber); outline-offset:1px; box-shadow:0 0 10px rgba(255,176,46,.45); }
   /* 結果表示 */
   .verdict { display:flex; gap:18px; align-items:center; }
-  .verdictTile { font-size:64px; font-weight:800; color:var(--cy); border:2px solid var(--cy); padding:8px 26px;
-    background:rgba(0,60,72,.45); text-shadow:0 0 16px rgba(87,247,255,.55); white-space:nowrap; }
-  .verdictTile.red { color:var(--red); border-color:var(--red); text-shadow:0 0 16px rgba(255,83,71,.55); }
+  .verdictTile { border:2px solid var(--cy); padding:10px 14px; background:rgba(0,60,72,.45);
+    box-shadow:0 0 16px rgba(87,247,255,.35); line-height:0; }
+  .verdictTile img { height:118px; width:89px; object-fit:cover; border-radius:7px; border:1px solid #cfc4b2;
+    box-shadow:0 4px 0 #a89a83; background:#f5f0eb; }
+  .verdictTile.red { border-color:var(--red); box-shadow:0 0 16px rgba(255,83,71,.35); }
   .verdictLabel { font-size:15px; color:var(--tx-dim); letter-spacing:.14em; }
   .verdictMain { font-size:30px; font-weight:800; color:#eafdff; line-height:1.3; }
   .factGrid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:14px; }
@@ -218,13 +217,21 @@
     return out;
   }
 
+  // 牌の絵: dukiMahjong Table (dukiLab) のフェイスアトラス由来 (牌絵の原典は CC0)
+  function faceSrc(tile) {
+    if (tile.t === "H") return "tiles/hatsu.png";
+    if (tile.t === "C") return "tiles/chun.png";
+    if (tile.red && tile.t === "5") return "tiles/sou5r.png";
+    return "tiles/sou" + tile.t + ".png";
+  }
+  function faceImg(tile) {
+    var badge = (Suzume.isRed(tile) && tile.t !== "C" && tile.t !== "5") ? '<span class="redBadge">赤</span>' : "";
+    return '<img class="face" src="' + faceSrc(tile) + '" alt="' + Suzume.tileLabel(tile) + '">' + badge;
+  }
   function tileEl(tile, mini) {
     var d = document.createElement("div");
-    d.className = "tile" + (mini ? " mini" : "") +
-      (Suzume.isRed(tile) ? " red" : "") +
-      (tile.t === "H" ? " hon h" : tile.t === "C" ? " hon c" : "");
-    d.innerHTML = '<span class="big">' + Suzume.tileLabel(tile) + '</span>' +
-      (mini ? "" : '<span class="small">' + (tile.t === "H" ? "ハツ" : tile.t === "C" ? "チュン" : (Suzume.isRed(tile) ? "赤" : "ソーズ")) + '</span>');
+    d.className = "tile" + (mini ? " mini" : "") + (Suzume.isRed(tile) ? " red" : "");
+    d.innerHTML = faceImg(tile);
     return d;
   }
   function countOf(t) { return hand.filter(function (x) { return x.t === t; }).length; }
@@ -269,7 +276,7 @@
         if (red && t !== "C") b.className = "redBtn";
         if (t === "H") b.className = "honH";
         if (t === "C") b.className = "honC";
-        b.innerHTML = '<span class="big">' + Suzume.tileLabel(tile) + '</span><span class="small">' +
+        b.innerHTML = '<img class="pface" src="' + faceSrc(tile) + '" alt="' + Suzume.tileLabel(tile) + '"><span class="small">' +
           (t === "H" ? "ハツ" : t === "C" ? "チュン" : (red ? "赤" : "ソーズ")) + '</span>';
         b.disabled = !canAdd(tile);
         b.addEventListener("click", function () { hand.push(tile); renderAll(); });
@@ -317,7 +324,7 @@
       var b = document.createElement("button");
       if (t === "H") b.className = "honH";
       if (t === "C") b.className = "honC";
-      b.innerHTML = '<span class="big">' + Suzume.typeLabel(t) + '</span><span class="small">捨てた</span>';
+      b.innerHTML = '<img class="pface" src="' + faceSrc(Suzume.makeTile(t, false)) + '" alt="' + Suzume.typeLabel(t) + '"><span class="small">捨てた</span>';
       if (fieldTarget === "self" && ownDiscards.indexOf(t) >= 0) b.disabled = true;
       b.addEventListener("click", function () { currentTargetList().push(t); renderField(); });
       dp.appendChild(b);
@@ -420,7 +427,7 @@
       } catch (e) { dg = null; }
       var top = res.discards[0];
       var topE = dg ? dg.byKey[Suzume.tileKey(top.discard)] : null;
-      html += '<div class="verdict"><div class="verdictTile ' + (Suzume.isRed(top.discard) ? "red" : "") + '">' + top.discardLabel + '</div>' +
+      html += '<div class="verdict"><div class="verdictTile ' + (Suzume.isRed(top.discard) ? "red" : "") + '"><img src="' + faceSrc(top.discard) + '" alt="' + top.discardLabel + '"></div>' +
         '<div><div class="verdictLabel">切るのはこれ</div>' +
         '<div class="verdictMain">' + top.discardLabel + ' を切る ' + dgChip(topE) + '</div>' +
         '<div class="sub" style="font-size:14.5px; margin:4px 0 0">' + (top.reasons[0] || "") + '</div></div></div>';

@@ -46,22 +46,17 @@
   input[type="checkbox"] { accent-color:var(--cy); width:16px; height:16px; vertical-align:-3px; }
   label { font-size:14px; }
   .note { font-size:12.5px; color:var(--tx-dim); line-height:1.55; }
-  /* 牌（装甲プレート風） */
-  .tile { display:inline-flex; flex-direction:column; align-items:center; justify-content:center;
-    width:44px; height:60px; background:linear-gradient(160deg,#12262d,#081318 70%); border:1px solid var(--cy-dim);
-    border-bottom:3px solid rgba(87,247,255,.55); font-weight:800; user-select:none; color:#eafdff;
-    clip-path:polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 7px 100%, 0 calc(100% - 7px)); }
-  .tile .big { font-size:23px; line-height:1; text-shadow:0 0 9px rgba(87,247,255,.5); }
-  .tile .small { font-size:9px; color:var(--tx-dim); margin-top:3px; letter-spacing:.12em; }
-  .tile.red .big { color:var(--red); text-shadow:0 0 9px rgba(255,83,71,.65); }
-  .tile.red { border-color:rgba(255,107,94,.55); border-bottom-color:rgba(255,107,94,.7); }
-  .tile.hon .big { font-size:21px; }
-  .tile.hon.h .big { color:var(--green); text-shadow:0 0 9px rgba(61,255,142,.6); }
-  .tile.hon.c .big { color:var(--red); text-shadow:0 0 9px rgba(255,83,71,.65); }
+  /* 牌（実物牌スタイル: dukiMahjong Table のフェイスアトラス由来、牌絵の原典は CC0） */
+  .tile { position:relative; display:inline-flex; align-items:center; justify-content:center;
+    width:44px; height:60px; background:#f5f0eb; border:1px solid #cfc4b2; border-radius:6px;
+    box-shadow:0 3px 0 #a89a83, 0 5px 8px rgba(0,0,0,.5); user-select:none; overflow:hidden; }
+  .tile img.face { width:100%; height:100%; object-fit:cover; display:block; }
+  .tile .redBadge { position:absolute; top:1px; right:1px; background:#d43a2e; color:#fff; font-size:9px; font-weight:800;
+    line-height:1; padding:2px 3px; border-radius:3px; }
+  .tile.red { border-color:#d98a80; box-shadow:0 3px 0 #a83a30, 0 5px 8px rgba(0,0,0,.5); }
   .tile.clickable { cursor:pointer; }
-  .tile.mini { width:30px; height:41px; border-bottom-width:2px; }
-  .tile.mini .big { font-size:15px; }
-  .tile.mini .small { display:none; }
+  .tile.mini { width:30px; height:41px; border-radius:4px; }
+  .tile.mini .redBadge { font-size:7.5px; padding:1px 2px; }
   .tile.discardPick { outline:2px solid var(--amber); outline-offset:1px; }
   #handTiles { display:flex; gap:6px; flex-wrap:wrap; min-height:64px; padding:10px; align-items:center;
     background:linear-gradient(rgba(87,247,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(87,247,255,.05) 1px, transparent 1px), rgba(3,12,16,.9);
@@ -70,6 +65,8 @@
   .palette { display:grid; grid-template-columns:repeat(6,1fr); gap:6px; }
   .palette button { padding:5px 0 3px; display:flex; flex-direction:column; align-items:center; gap:0; background:rgba(0,40,50,.30); }
   .palette button .big { font-size:19px; font-weight:800; line-height:1.15; color:#eafdff; }
+  .palette button img.pface { height:44px; width:33px; object-fit:cover; border-radius:4px; border:1px solid #cfc4b2;
+    box-shadow:0 2px 0 #a89a83; background:#f5f0eb; }
   .palette button .small { font-size:9px; color:var(--tx-dim); letter-spacing:.08em; }
   .palette button.redBtn .big { color:var(--red); }
   .palette button.honH .big { color:var(--green); }
@@ -218,20 +215,25 @@
     };
   }
 
+  function faceSrc(tile) {
+    if (tile.t === "H") return "tiles/hatsu.png";
+    if (tile.t === "C") return "tiles/chun.png";
+    if (tile.red && tile.t === "5") return "tiles/sou5r.png";
+    return "tiles/sou" + tile.t + ".png";
+  }
   function tileEl(tile, mini) {
     var d = document.createElement("div");
-    d.className = "tile" + (mini ? " mini" : "") + (Suzume.isRed(tile) ? " red" : "") +
-      (tile.t === "H" || tile.t === "C" ? " hon " + tile.t.toLowerCase() : "");
-    var big = document.createElement("div");
-    big.className = "big";
-    big.textContent = Suzume.typeLabel(tile.t);
-    d.appendChild(big);
-    if (!mini) {
-      var small = document.createElement("div");
-      small.className = "small";
-      small.textContent = tile.t === "H" ? "ハツ" : tile.t === "C" ? "チュン・赤" : (tile.red ? "ソーズ・赤" : "ソーズ");
-      d.appendChild(small);
+    d.className = "tile" + (mini ? " mini" : "") + (Suzume.isRed(tile) ? " red" : "");
+    var img = document.createElement("img");
+    img.className = "face"; img.src = faceSrc(tile); img.alt = Suzume.tileLabel(tile);
+    d.appendChild(img);
+    if (Suzume.isRed(tile) && tile.t !== "C" && tile.t !== "5") {
+      var badge = document.createElement("span");
+      badge.className = "redBadge"; badge.textContent = "赤";
+      d.appendChild(badge);
     }
+    return d;
+  }
     return d;
   }
 
@@ -267,7 +269,7 @@
         var b = document.createElement("button");
         b.className = t === "H" ? "honH" : "honC";
         if (isDora && dora === t) b.classList.add("sel");
-        b.innerHTML = '<span class="big">' + Suzume.typeLabel(t) + '</span><span class="small">' + (t === "H" ? "ハツ" : "チュン") + '</span>';
+        b.innerHTML = '<img class="pface" src="' + faceSrc(Suzume.makeTile(t, false)) + '" alt="' + Suzume.typeLabel(t) + '"><span class="small">' + (t === "H" ? "ハツ" : "チュン") + '</span>';
         b.addEventListener("click", function () { onPick(Suzume.makeTile(t, false), t); });
         c.appendChild(b);
         return;
@@ -276,7 +278,7 @@
         var b = document.createElement("button");
         if (red) b.className = "redBtn";
         if (isDora && dora === t && !red) b.classList.add("sel");
-        b.innerHTML = '<span class="big">' + t + '</span><span class="small">' + (red ? "赤" : "ソーズ") + '</span>';
+        b.innerHTML = '<img class="pface" src="' + faceSrc(Suzume.makeTile(t, red)) + '" alt="' + t + '"><span class="small">' + (red ? "赤" : "ソーズ") + '</span>';
         b.addEventListener("click", function () { onPick(Suzume.makeTile(t, red), t); });
         c.appendChild(b);
       });
@@ -295,7 +297,7 @@
         if (Suzume.isRed(tile)) b.className = "redBtn";
         if (t === "H") b.className = "honH";
         if (t === "C") b.className = "honC";
-        b.innerHTML = '<span class="big">' + Suzume.typeLabel(t) + '</span><span class="small">' +
+        b.innerHTML = '<img class="pface" src="' + faceSrc(tile) + '" alt="' + Suzume.typeLabel(t) + '"><span class="small">' +
           (t === "H" ? "ハツ" : t === "C" ? "チュン" : (red ? "赤" : "ソーズ")) + '</span>';
         b.disabled = !canAdd(tile);
         b.addEventListener("click", function () { hand.push(tile); renderAll(); });
@@ -365,7 +367,7 @@
       var b = document.createElement("button");
       if (t === "H") b.className = "honH";
       if (t === "C") b.className = "honC";
-      b.innerHTML = '<span class="big">' + Suzume.typeLabel(t) + '</span><span class="small">捨てた</span>';
+      b.innerHTML = '<img class="pface" src="' + faceSrc(Suzume.makeTile(t, false)) + '" alt="' + Suzume.typeLabel(t) + '"><span class="small">捨てた</span>';
       if (fieldTarget === "self" && ownDiscards.indexOf(t) >= 0) b.disabled = true;
       b.addEventListener("click", function () { currentTargetList().push(t); lastAdvice = null; renderField(); });
       dp.appendChild(b);
