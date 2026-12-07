@@ -218,7 +218,7 @@
   function faceSrc(tile) {
     if (tile.t === "H") return "tiles/hatsu.png";
     if (tile.t === "C") return "tiles/chun.png";
-    if (tile.red && tile.t === "5") return "tiles/sou5r.png";
+    if (tile.red) return "tiles/sou" + tile.t + "r.png";
     return "tiles/sou" + tile.t + ".png";
   }
   function tileEl(tile, mini) {
@@ -227,11 +227,6 @@
     var img = document.createElement("img");
     img.className = "face"; img.src = faceSrc(tile); img.alt = Suzume.tileLabel(tile);
     d.appendChild(img);
-    if (Suzume.isRed(tile) && tile.t !== "C" && tile.t !== "5") {
-      var badge = document.createElement("span");
-      badge.className = "redBadge"; badge.textContent = "赤";
-      d.appendChild(badge);
-    }
     return d;
   }
     return d;

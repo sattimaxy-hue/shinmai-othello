@@ -221,12 +221,11 @@
   function faceSrc(tile) {
     if (tile.t === "H") return "tiles/hatsu.png";
     if (tile.t === "C") return "tiles/chun.png";
-    if (tile.red && tile.t === "5") return "tiles/sou5r.png";
+    if (tile.red) return "tiles/sou" + tile.t + "r.png";
     return "tiles/sou" + tile.t + ".png";
   }
   function faceImg(tile) {
-    var badge = (Suzume.isRed(tile) && tile.t !== "C" && tile.t !== "5") ? '<span class="redBadge">赤</span>' : "";
-    return '<img class="face" src="' + faceSrc(tile) + '" alt="' + Suzume.tileLabel(tile) + '">' + badge;
+    return '<img class="face" src="' + faceSrc(tile) + '" alt="' + Suzume.tileLabel(tile) + '">';
   }
   function tileEl(tile, mini) {
     var d = document.createElement("div");
