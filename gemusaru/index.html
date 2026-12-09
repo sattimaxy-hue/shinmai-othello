@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>ゲムサルちゃん Web簡易版 v0.1</title>
+<title>ゲムサルちゃん Web簡易版 v0.2</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   body {
@@ -17,32 +17,31 @@
   header h1 .pink { color:#ff5d8f; } header h1 .blue { color:#39c2ff; }
   header p { font-size:11px; opacity:.75; margin-top:2px; }
   .stage {
-    position:relative; width:min(92vw, 400px); aspect-ratio: 430/876;
-    max-height:62vh;
+    position:relative; width:min(92vw, 400px); aspect-ratio: 440/1162;
+    max-height:64vh;
     display:flex; justify-content:center;
   }
   .char-wrap {
-    position:relative; height:100%; aspect-ratio:430/876;
+    position:relative; height:100%; aspect-ratio:440/1162;
     will-change: transform; transform-origin: 50% 20%;
     filter: drop-shadow(0 14px 24px rgba(0,0,0,.45));
   }
   .char-wrap img {
-    height:100%; width:100%; object-fit:cover; display:block;
-    border-radius:18px;
+    height:100%; width:100%; object-fit:contain; display:block;
   }
-  /* eyelids for pseudo-blink: positions measured on the cropped main illustration */
+  /* eyelids for pseudo-blink: positions measured on the full-body cutout */
   .lid {
-    position:absolute; width:11%; height:6.5%;
-    background:#ffe9db; border-bottom:3px solid #50322e;
+    position:absolute; width:8.5%; height:2.6%;
+    background:#ffe9db; border-bottom:2px solid #50322e;
     border-radius:50%; opacity:0; pointer-events:none;
     transform: scaleY(.25); transition: opacity .05s;
   }
-  .lid.right { left:41.2%; top:26.6%; }
-  .lid.left  { left:59.7%; top:24.6%; }
+  .lid.right { left:37.3%; top:12.2%; }
+  .lid.left  { left:51.7%; top:11.5%; }
   .lid.on { opacity:1; transform: scaleY(1); }
   /* mouth overlay for pseudo lip-sync */
   .mouth {
-    position:absolute; left:53.4%; top:35.2%; width:6%; height:3.4%;
+    position:absolute; left:49.5%; top:15.8%; width:5%; height:2%;
     background:#a83a4a; border-radius:50%;
     opacity:0; pointer-events:none; transform: translateX(-50%) scaleY(.3);
   }
@@ -77,12 +76,12 @@
 <body>
 <header>
   <h1><span class="blue">ゲム</span><span class="pink">サル</span>ちゃん</h1>
-  <p>Web簡易版 v0.1（疑似Live2Dプロトタイプ）</p>
+  <p>Web簡易版 v0.2（疑似Live2Dプロトタイプ・全身切り抜き版）</p>
 </header>
 
 <div class="stage" id="stage">
   <div class="char-wrap" id="char">
-    <img src="gemusaru-main.jpg" alt="ゲムサルちゃん">
+    <img src="gemusaru-full.png" alt="ゲムサルちゃん">
     <div class="lid right" id="lidR"></div>
     <div class="lid left" id="lidL"></div>
     <div class="mouth" id="mouth"></div>
