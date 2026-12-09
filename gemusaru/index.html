@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>ゲムサルちゃん Web簡易版 v0.7</title>
+<title>ゲムサルちゃん Web簡易版 v0.8</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   body {
@@ -80,7 +80,7 @@
 <body>
 <header>
   <h1><span class="blue">ゲム</span><span class="pink">サル</span>ちゃん</h1>
-  <p>Web簡易版 v0.7（疑似Live2Dプロトタイプ・AI切り抜き版）</p>
+  <p>Web簡易版 v0.8（疑似Live2Dプロトタイプ・ずんだもんボイス版）</p>
 </header>
 
 <div class="stage" id="stage">
@@ -102,12 +102,13 @@
   <button data-expr="angry">怒り</button>
   <button data-expr="cry">泣き</button>
   <button data-expr="info">お店の案内</button>
-  <button class="sound" id="soundBtn">声ON/OFF</button>
+  <button class="sound" id="soundBtn">ずんだもん声ON/OFF</button>
 </div>
 
 <footer>
   指やマウスを動かすと視線っぽく傾くよ。タップするとお話しするよ。<br>
-  ※これは設定資料のメイン絵から作った簡易版です。本格Live2D（.moc3）とは別物です。
+  ※これは設定資料のメイン絵から作った簡易版です。本格Live2D（.moc3）とは別物です。<br>
+  音声：VOICEVOX:ずんだもん
 </footer>
 
 <script>
@@ -153,7 +154,17 @@
     }, 2400 + Math.random()*2600);
   })();
 
-  function say(text, anim){
+  var currentAudio = null;
+  function playVoice(file){
+    if (!sound || !file) return;
+    try {
+      if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+      currentAudio = new Audio('voice/' + file);
+      currentAudio.play();
+    } catch(e){}
+  }
+
+  function say(text, anim, file){
     lineEl.textContent = text;
     mouth.classList.add('talk');
     setTimeout(function(){ mouth.classList.remove('talk'); }, 1600);
@@ -162,47 +173,41 @@
       char.classList.add(anim);
       setTimeout(function(){ char.classList.remove(anim); }, 500);
     }
-    if (sound && window.speechSynthesis) {
-      try {
-        speechSynthesis.cancel();
-        var u = new SpeechSynthesisUtterance(text);
-        u.lang = 'ja-JP'; u.rate = 1.05; u.pitch = 1.4;
-        speechSynthesis.speak(u);
-      } catch(e){}
-    }
+    playVoice(file);
   }
 
   var exprs = {
-    smile:    { line:'えへへ、今日も楽しい時間をつくろうね！', anim:'jump', blink:'both' },
-    wink:     { line:'ボドゲもダーツも、まかせて！おすすめ教えるね♪', anim:null, blink:'left' },
-    surprise: { line:'わっ！そんな遊び方もあったんだ…！', anim:'jump', blink:null },
-    trouble:  { line:'うーん、そのゲームのルールは店長に聞いてみよう…？', anim:'shake', blink:'both' },
-    angry:    { line:'こらー！ゲームのカードは大切に扱ってよね！', anim:'shake', blink:null },
-    cry:      { line:'負けちゃった…でも、もう1回やろう？', anim:null, blink:'both' },
-    info:     { line:'ゲームサルーンは錦3丁目！月〜土は18:30〜翌5:00、日曜は14:00〜23:00だよ。ボドゲ・ダーツ・カラオケで遊べるよ♪', anim:'jump', blink:'both' }
+    smile:    { line:'えへへ、今日も楽しい時間をつくろうね！', anim:'jump', blink:'both', file:'v_smile.mp3' },
+    wink:     { line:'ボドゲもダーツも、まかせて！おすすめ教えるね♪', anim:null, blink:'left', file:'v_wink.mp3' },
+    surprise: { line:'わっ！そんな遊び方もあったんだ…！', anim:'jump', blink:null, file:'v_surprise.mp3' },
+    trouble:  { line:'うーん、そのゲームのルールは店長に聞いてみよう…？', anim:'shake', blink:'both', file:'v_trouble.mp3' },
+    angry:    { line:'こらー！ゲームのカードは大切に扱ってよね！', anim:'shake', blink:null, file:'v_angry.mp3' },
+    cry:      { line:'負けちゃった…でも、もう1回やろう？', anim:null, blink:'both', file:'v_cry.mp3' },
+    info:     { line:'ゲームサルーンは錦3丁目！月〜土は18:30〜翌5:00、日曜は14:00〜23:00だよ。ボドゲ・ダーツ・カラオケで遊べるよ♪', anim:'jump', blink:'both', file:'v_info.mp3' }
   };
   document.getElementById('btns').addEventListener('click', function(e){
     var b = e.target.closest('button'); if (!b) return;
     if (b.id === 'soundBtn') {
       sound = !sound;
-      b.textContent = sound ? '声ON' : '声ON/OFF';
-      if (sound) say('声、オンにしたよ！');
+      b.textContent = sound ? 'ずんだもん声ON' : 'ずんだもん声ON/OFF';
+      if (sound) say('ずんだもんの声、オンにしたよ！', null, 'v_soundon.mp3');
       return;
     }
     var ex = exprs[b.dataset.expr]; if (!ex) return;
     if (ex.blink) blink(ex.blink, ex.blink==='both' ? 320 : 650);
-    say(ex.line, ex.anim);
+    say(ex.line, ex.anim, ex.file);
   });
 
   var tapLines = [
-    'いらっしゃいませ！何して遊ぶ？',
-    'おすすめのボドゲ、紹介するね！',
-    'ダーツ、勝負しよ？負けないんだから！',
-    '駄菓子食べ放題もあるよ。チャージ+500円！',
-    'レトロゲームも大好き！語りだしたら止まらないよ♪'
+    { line:'いらっしゃいませ！何して遊ぶ？', file:'v_tap1.mp3' },
+    { line:'おすすめのボドゲ、紹介するね！', file:'v_tap2.mp3' },
+    { line:'ダーツ、勝負しよ？負けないんだから！', file:'v_tap3.mp3' },
+    { line:'駄菓子食べ放題もあるよ。チャージ+500円！', file:'v_tap4.mp3' },
+    { line:'レトロゲームも大好き！語りだしたら止まらないよ♪', file:'v_tap5.mp3' }
   ];
   char.addEventListener('click', function(){
-    say(tapLines[Math.floor(Math.random()*tapLines.length)], 'jump');
+    var t = tapLines[Math.floor(Math.random()*tapLines.length)];
+    say(t.line, 'jump', t.file);
   });
 })();
 </script>
