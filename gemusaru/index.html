@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>ゲムサルちゃん Web簡易版 v0.2</title>
+<title>ゲムサルちゃん Web簡易版 v0.3</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   body {
@@ -17,17 +17,16 @@
   header h1 .pink { color:#ff5d8f; } header h1 .blue { color:#39c2ff; }
   header p { font-size:11px; opacity:.75; margin-top:2px; }
   .stage {
-    position:relative; width:min(92vw, 400px); aspect-ratio: 440/1162;
-    max-height:64vh;
+    position:relative; width:100%;
     display:flex; justify-content:center;
   }
   .char-wrap {
-    position:relative; height:100%; aspect-ratio:440/1162;
+    position:relative; width:fit-content; max-width:94vw;
     will-change: transform; transform-origin: 50% 20%;
     filter: drop-shadow(0 14px 24px rgba(0,0,0,.45));
   }
   .char-wrap img {
-    height:100%; width:100%; object-fit:contain; display:block;
+    display:block; height:min(58vh, 620px); width:auto; max-width:94vw;
   }
   /* eyelids for pseudo-blink: positions measured on the full-body cutout */
   .lid {
@@ -76,7 +75,7 @@
 <body>
 <header>
   <h1><span class="blue">ゲム</span><span class="pink">サル</span>ちゃん</h1>
-  <p>Web簡易版 v0.2（疑似Live2Dプロトタイプ・全身切り抜き版）</p>
+  <p>Web簡易版 v0.3（疑似Live2Dプロトタイプ・全身切り抜き修正版）</p>
 </header>
 
 <div class="stage" id="stage">
