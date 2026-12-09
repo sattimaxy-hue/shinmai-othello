@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>ゲムサルちゃん Web簡易版 v0.5</title>
+<title>ゲムサルちゃん Web簡易版 v0.6</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   body {
@@ -30,13 +30,15 @@
   }
   /* eyelids for pseudo-blink: positions measured on the full-body cutout */
   .lid {
-    position:absolute; width:8.5%; height:2.6%;
-    background:#ffe9db; border-bottom:2px solid #50322e;
+    position:absolute;
+    background:linear-gradient(180deg,#fde3d3,#fbcdb4);
+    border-bottom:1.5px solid rgba(80,50,46,.85);
     border-radius:50%; opacity:0; pointer-events:none;
-    transform: scaleY(.25); transition: opacity .05s;
+    transform: scaleY(.2); transform-origin:50% 0;
+    transition: opacity .04s; filter: blur(.4px);
   }
-  .lid.right { left:38.9%; top:11.9%; }
-  .lid.left  { left:53.4%; top:11.3%; }
+  .lid.right { left:38.8%; top:13.9%; width:5.9%; height:3.0%; }
+  .lid.left  { left:51.8%; top:12.0%; width:6.9%; height:3.2%; }
   .lid.on { opacity:1; transform: scaleY(1); }
   /* mouth overlay for pseudo lip-sync */
   .mouth {
@@ -75,7 +77,7 @@
 <body>
 <header>
   <h1><span class="blue">ゲム</span><span class="pink">サル</span>ちゃん</h1>
-  <p>Web簡易版 v0.5（疑似Live2Dプロトタイプ・AI切り抜き版）</p>
+  <p>Web簡易版 v0.6（疑似Live2Dプロトタイプ・AI切り抜き版）</p>
 </header>
 
 <div class="stage" id="stage">
@@ -138,14 +140,14 @@
   function blink(both, hold){
     if (both !== 'left') lidR.classList.add('on');
     if (both !== 'right') lidL.classList.add('on');
-    setTimeout(function(){ lidR.classList.remove('on'); lidL.classList.remove('on'); }, hold||140);
+    setTimeout(function(){ lidR.classList.remove('on'); lidL.classList.remove('on'); }, hold||110);
   }
   (function scheduleBlink(){
     setTimeout(function(){
-      blink('both', 140);
-      if (Math.random() < .25) setTimeout(function(){ blink('both',120); }, 260);
+      blink('both', 110);
+      if (Math.random() < .25) setTimeout(function(){ blink('both',100); }, 240);
       scheduleBlink();
-    }, 2200 + Math.random()*2400);
+    }, 2400 + Math.random()*2600);
   })();
 
   function say(text, anim){
