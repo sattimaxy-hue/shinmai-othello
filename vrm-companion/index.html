@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>VRM相棒 — XRでついてくる</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧍</text></svg>" />
+    <script type="module" crossorigin src="./assets/index-BFhWc7fb.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CCltmvDQ.css">
+  </head>
+  <body>
+    <canvas id="scene"></canvas>
+    <div id="drop-overlay" hidden><div class="drop-inner">.vrm を離して読み込む</div></div>
+
+    <aside id="panel">
+      <h1>VRM相棒 <span class="sub">軍曹(AURA) / WebXR</span></h1>
+      <p id="status" class="status">読み込み中…</p>
+
+      <button id="xr-button" class="btn primary big" disabled>XRで呼ぶ（確認中…）</button>
+      <p id="xr-note" class="hint"></p>
+
+      <div class="row" id="modes">
+        <button data-mode="side" class="btn mode">横についてくる</button>
+        <button data-mode="front" class="btn mode">前にいて見る</button>
+        <button data-mode="wait" class="btn mode">その場で待つ</button>
+      </div>
+
+      <label class="slider">距離 <span id="distance-value"></span>
+        <input id="distance" type="range" min="0.8" max="2.5" step="0.1" value="1.2" /></label>
+      <label class="slider">大きさ <span id="scale-value"></span>
+        <input id="scale" type="range" min="0.4" max="1.2" step="0.05" value="1" /></label>
+      <div class="row">
+        <button id="scale-chibi" class="btn">ちび 0.6</button>
+        <button id="scale-full" class="btn">等身 1.0</button>
+        <button id="recalibrate" class="btn">床を合わせ直す</button>
+      </div>
+
+      <div class="row">
+        <label class="btn primary">.vrm を開く
+          <input id="vrm-file" type="file" accept=".vrm" hidden /></label>
+        <button id="forget-vrm" class="btn">保存したVRMを消す</button>
+      </div>
+      <p class="hint">選んだVRMはこの端末のブラウザ内に保存され、次回から自動で出ます。外部には送られません。</p>
+
+      <div class="row">
+        <button id="auto-walk" class="btn">自動で歩く: OFF</button>
+        <button id="panel-toggle" class="btn">パネルを隠す</button>
+      </div>
+      <p class="hint">プレビュー: WASD/矢印で歩く・Q/Eで方向転換・ドラッグで振り向く・右下スティックでも移動。青い人が自分です。</p>
+
+      <details id="cap-details" open>
+        <summary>この端末のWebXR対応チェック</summary>
+        <pre id="capability">確認中…</pre>
+      </details>
+    </aside>
+    <button id="panel-show" class="btn" hidden>設定</button>
+    <div id="joystick"><div id="joystick-knob"></div></div>
+
+  </body>
+</html>
