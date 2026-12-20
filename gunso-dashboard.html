@@ -327,6 +327,9 @@
   .sched-loc{font-size:1.1rem;color:var(--muted);margin-top:4px;font-weight:700}
   .sched-none{font-size:1.3rem;font-weight:700;color:var(--muted);padding:6px 0 2px}
   .sched-note{font-size:.88rem;color:var(--muted);margin-top:4px}
+  .sched-stale{color:var(--warn)!important;font-weight:800}
+  .sh-stale{font-size:1.05rem;font-weight:800;color:var(--warn);padding:8px 0 4px;margin:0}
+  .ts-note{font-size:.85rem;color:var(--muted);font-weight:700;margin:8px 0 4px}
 
   /* Horoscope card (dashboard, fun accent) */
   .horo-card{margin-top:12px;background:linear-gradient(135deg,#1a1430,#241a12);border:2px solid #ffd94d;border-radius:var(--radius);padding:16px 20px 14px}
@@ -453,8 +456,8 @@
   .ts-state{font-weight:700;font-variant-numeric:tabular-nums}
   .ts-state.closed{color:var(--bad)}
 
-  /* Today's shifts (dashboard, directly under the sales summary; the whole
-     section is replaced by the morning sync via #todayShifts) */
+  /* Today's shifts (dashboard; #todayShifts is rendered client-side from
+     DAILY_SHIFTS_DATA for the device's today — never baked into the HTML) */
   .shifts-card{margin-top:12px;background:var(--surface);border:3px solid var(--frame);box-shadow:inset 0 0 0 3px var(--surface),inset 0 0 0 5px var(--frame-in);padding:16px 20px 12px}
   .shifts-title{font-size:1.25rem;font-weight:800;margin:0 0 8px}
   .shifts-title::before{content:"▶";color:var(--accent);font-size:.78em;margin-right:9px;vertical-align:.12em}
@@ -1157,22 +1160,20 @@
   </section>
   </div>
 
-  <!-- 下段の要約：出勤・健康は詳細カード（#todayShifts / .health-card）から自動生成される。
-       毎朝の更新は詳細カード側だけでよい（ここに数字を手書きしない） -->
+  <!-- 下段の要約：出勤・健康は詳細カード（#todayShifts / .health-card）から自動生成され、
+       予定は SCHEDULE_EVENTS から端末の今日基準で描画される（ここに日付や数字を手書きしない） -->
   <div class="board-bottom">
     <section class="sum-card" id="sumShifts" aria-label="今日の出勤の要約"></section>
     <section class="sum-card sum-sched" aria-label="予定の要約">
       <div class="today-schedule" aria-label="今日の予定">
-        <div class="today-schedule-label">今日の予定</div>
-        <ul class="today-schedule-list">
-          <li><span class="today-schedule-none">今日の予定なし</span></li>
-        </ul>
+        <div class="today-schedule-label" id="todayScheduleLabel">今日の予定</div>
+        <ul class="today-schedule-list" id="todayScheduleList"></ul>
       </div>
-  <button type="button" class="next-event" id="nextEventBar" aria-label="次の予定。タップで予定タブを開く">
-    <span class="next-event-label">次の予定</span>
-    <span class="next-event-main">12/22（火）19:00 ゆきっち(みく)</span>
-    <span class="next-event-note">12/20 朝時点</span>
-  </button>
+      <button type="button" class="next-event" id="nextEventBar" aria-label="次の予定。タップで予定タブを開く">
+        <span class="next-event-label">次の予定</span>
+        <span class="next-event-main" id="nextEventMain"></span>
+        <span class="next-event-note" id="nextEventNote"></span>
+      </button>
     </section>
     <section class="sum-card" id="sumHealth" aria-label="健康の要約"></section>
   </div>
@@ -1189,62 +1190,11 @@
   </nav>
 
   <div class="tab-panel active" id="panel-now">
-  <section class="shifts-card" id="todayShifts" data-date="2026-12-20" aria-label="今日の出勤">
-    <h3 class="shifts-title">今日の出勤 12/20（日）</h3>
-    <div class="sh-axis" aria-hidden="true">
-      <span></span>
-      <div class="sh-axis-scale"><span style="left:0">12</span><span style="left:17.6%">15</span><span style="left:35.3%">18</span><span style="left:52.9%">21</span><span style="left:70.6%">翌0</span><span style="left:88.2%">翌3</span><span style="left:100%">翌5</span></div>
-      <span></span>
-    </div>
+  <!-- 今日の出勤・今日の店舗は DAILY_SHIFTS_DATA と定休日ルールから
+       端末の今日（Asia/Tokyo）基準で描画される。ここに日付を手書きしない -->
+  <section class="shifts-card" id="todayShifts" aria-label="今日の出勤"></section>
 
-    <div class="sh-store" data-store="gs">
-      <div class="sh-head">
-        <span class="sh-name"><span class="store-badge badge-gs">GS</span>GS ゲームサルーン</span>
-        <span class="sh-chips"><span class="sh-chip"><span class="ck">目標</span>¥80,000</span><span class="sh-chip"><span class="ck">営業</span>14:00–23:00</span><span class="sh-chip">1名</span><span class="sh-chip"><span class="ck">人件費見込み</span>¥9,167</span></span>
-      </div>
-      <div class="sh-rows">
-        <div class="sh-row"><span class="sh-who">あんづ</span><div class="sh-track c-gs"><i style="left:11.8%;width:52.9%"></i></div><span class="sh-when">14–23</span></div>
-      </div>
-    </div>
-
-    <div class="sh-store" data-store="vs">
-      <div class="sh-head">
-        <span class="sh-name"><span class="store-badge badge-vs">VS</span>VS VSサルーン</span>
-        <span class="sh-chips"><span class="sh-chip pace-long"><span class="ck">必要日商</span>¥46,720/日（26日基準・暫定）</span><span class="sh-chip"><span class="ck">営業</span>21:00–翌5:00</span><span class="sh-chip">1名</span><span class="sh-chip"><span class="ck">人件費見込み</span>¥7,407</span></span>
-      </div>
-      <div class="sh-rows">
-        <div class="sh-row"><span class="sh-who">文山</span><div class="sh-track c-vs"><i style="left:52.9%;width:47.1%"></i></div><span class="sh-when">21–翌5</span></div>
-      </div>
-    </div>
-
-    <div class="sh-store" data-store="ps">
-      <div class="sh-head">
-        <span class="sh-name"><span class="store-badge badge-ps">PS</span>PS ポケットサルーン</span>
-        <span class="sh-chips"><span class="sh-chip">休業日（定休・日）</span></span>
-      </div>
-    </div>
-
-    <div class="sh-store" data-store="solace">
-      <div class="sh-head">
-        <span class="sh-name"><span class="store-badge badge-solace">SoLaCe</span>SoLaCe ソラス<span class="ref-tag">参考</span></span>
-        <span class="sh-chips"><span class="sh-chip"><span class="ck">営業</span>12:00–翌5:00</span><span class="sh-chip">2名</span><span class="sh-chip"><span class="ck">人件費見込み</span>¥14,467（交通費¥550込み）</span><span class="sh-chip pace-long">Shadowverse WB トリプルバトル</span></span>
-      </div>
-      <div class="sh-rows">
-        <div class="sh-row"><span class="sh-who">よね</span><div class="sh-track c-solace"><i style="left:0.0%;width:47.1%"></i></div><span class="sh-when">12–20</span></div>
-        <div class="sh-row"><span class="sh-who">今井</span><div class="sh-track c-solace"><i style="left:17.6%;width:82.4%"></i></div><span class="sh-when">15–翌5</span></div>
-      </div>
-    </div>
-  </section>
-
-  <section class="today-stores" aria-label="今日の店舗">
-    <h3 class="ts-title">今日の店舗（12/20）</h3>
-    <ul class="ts-list">
-      <li><span class="ts-name"><span class="store-badge badge-gs">GS</span>GS ゲームサルーン</span><span class="ts-state">日曜通常営業（14:00〜23:00）</span></li>
-      <li><span class="ts-name"><span class="store-badge badge-vs">VS</span>VS VSサルーン</span><span class="ts-state">通常営業（21:00〜翌5:00）</span></li>
-      <li><span class="ts-name"><span class="store-badge badge-ps">PS</span>PS ポケットサルーン</span><span class="ts-state closed">定休日（日）</span></li>
-      <li><span class="ts-name"><span class="store-badge badge-solace">SoLaCe</span>SoLaCe ソラス</span><span class="ts-state">Shadowverse WB トリプルバトル（12:00〜翌5:00）</span></li>
-    </ul>
-  </section>
+  <section class="today-stores" id="todayStores" aria-label="今日の店舗"></section>
 
   <section class="health-card" aria-label="健康サマリー">
     <span class="health-title">健康サマリー</span>
@@ -1462,27 +1412,9 @@
   <div class="tab-panel" id="panel-schedule">
   <h2>3日間の予定 <span class="en">SCHEDULE</span></h2>
 
-  <div class="sched-day">
-    <div class="sched-date">12月20日（日）<span class="sched-today">今日</span></div>
-    <div class="sched-none">予定なし</div>
-  </div>
-
-  <div class="sched-day">
-    <div class="sched-date">12月21日（月）</div>
-    <div class="sched-none">予定なし</div>
-  </div>
-
-  <div class="sched-day">
-    <div class="sched-date">12月22日（火）</div>
-    <div class="sched-event">
-      <div class="sched-time">19:00</div>
-      <div>
-        <div class="sched-title">ゆきっち(みく)</div>
-      </div>
-    </div>
-  </div>
-
-  <p class="sched-note">2026年12月20日朝取得の予定</p>
+  <!-- 今日・明日・明後日の3日間は SCHEDULE_EVENTS から端末の今日基準で
+       この注記の直前に描画される -->
+  <p class="sched-note" id="schedNote"></p>
 
   <section class="info-strip" aria-label="運行情報と地震情報">
     <div class="dev-card">
@@ -3101,10 +3033,391 @@
   })();
 </script>
 <script>
+  // ===== 予定・出勤（端末の今日・Asia/Tokyo 基準で描画） =====
+  // 「今日」をHTMLに焼き込まない。予定と出勤のデータ定数を持ち、リロードの
+  // たびに今日の予定／次の予定／3日間の予定／今日の出勤／今日の店舗を
+  // 組み立てる。日付が変われば、朝06:00の更新前でも自動で繰り上がる。
+  // このスクリプトは下段要約（#sumShifts）生成スクリプトより前に置くこと
+  // （出勤の詳細を描いてから要約がそれを読む）。
+
+  /* ▼▼ 毎朝の自動更新はここだけ差し替える（SCHEDULE_META / SCHEDULE_EVENTS / DAILY_SHIFTS_DATA） ▼▼
+     - SCHEDULE_EVENTS: {date:'YYYY-MM-DD', time:'HH:MM'|null（終日）, end:'HH:MM'（任意）, title}
+       取得元は Google 両アカウント＋iPhone同期分（1アカウントだけにしない）。
+       空き日まで確認できた範囲を confirmedFrom〜confirmedThrough に書くこと。
+       範囲外は「未更新」と表示され、「予定なし」とは言わない。
+     - DAILY_SHIFTS_DATA: 日付 → 店舗キー（GS/VS/PS/SC）→
+       {closed, target, staff:[{name, start, end, note, pay, transport}]}
+       start/end は24時超え表記（翌5時=29）。時間なしスタッフ（他店等）は start:null＋note。
+     - HTML側（#todayShifts / #todayStores / 予定タブ）に日付や予定を手書きし直さないこと。
+     - SoLaCeの「参考」タグは STORE_DEFS の ref（2027年1月の正式化で外す）。 */
+  var SCHEDULE_META = {
+    fetchedShort: '12/21 05:34取得',
+    fetchedNote: '12/21 05:34取得（Google両アカウント＋iPhone同期分）',
+    confirmedFrom: '2026-12-21',
+    confirmedThrough: '2026-12-30',
+    staleLabel: '予定データ未更新（12/21取得分まで）',
+    shiftsStaleLabel: '出勤データ未更新（12/21取得分まで・12/31まで登録済み）'
+  };
+  var SCHEDULE_EVENTS = [
+    {"date": "2026-12-22", "time": "19:00", "end": "23:00", "title": "ゆきっち(みく)"},
+    {"date": "2026-12-23", "time": null, "title": "中川由唯さんの誕生日"},
+    {"date": "2026-12-24", "time": "19:00", "end": "23:00", "title": "ソラス"},
+    {"date": "2026-12-26", "time": "21:00", "end": "22:00", "title": "ポケサル"},
+    {"date": "2026-12-28", "time": "18:00", "end": "23:00", "title": "トミタ出勤"},
+    {"date": "2026-12-29", "time": null, "title": "鈴木佐和子さんの誕生日"},
+    {"date": "2026-12-30", "time": "12:00", "end": "13:00", "title": "ソラス"}
+  ];
+  var DAILY_SHIFTS_DATA = {
+    "2026-12-21": {
+      GS: {"closed": false, "target": 100000, "staff": [{"name": "どるじ", "start": 21, "end": 29, "note": null, "pay": 9091, "transport": null}, {"name": "こころ", "start": 18, "end": 23, "note": null, "pay": 6300, "transport": null}]},
+      VS: {"closed": false, "target": null, "staff": [{"name": "文山", "start": 21, "end": 29, "note": null, "pay": 7407, "transport": null}]},
+      PS: {"closed": true, "target": null, "staff": []},
+      SC: {"closed": false, "target": null, "staff": [{"name": "よね", "start": 17, "end": 23, "note": null, "pay": 7500, "transport": 550}, {"name": "今井", "start": 15, "end": 29, "note": null, "pay": 5217, "transport": null}]}
+    },
+    "2026-12-22": {
+      GS: {"closed": false, "target": 40000, "staff": [{"name": "あんづ", "start": 18, "end": 23, "note": null, "pay": 9167, "transport": null}, {"name": "どるじ", "start": 21, "end": 29, "note": null, "pay": 9091, "transport": null}, {"name": "こまち", "start": 18, "end": 24, "note": null, "pay": 7800, "transport": null}]},
+      VS: {"closed": false, "target": null, "staff": [{"name": "文山", "start": 21, "end": 29, "note": null, "pay": 7407, "transport": null}]},
+      PS: {"closed": false, "target": null, "staff": [{"name": "はづき", "start": 21, "end": 29, "note": null, "pay": null, "transport": null}]},
+      SC: {"closed": true, "target": null, "staff": []}
+    },
+    "2026-12-23": {
+      GS: {"closed": false, "target": 40000, "staff": [{"name": "あんづ", "start": 20, "end": 29, "note": null, "pay": 9167, "transport": null}, {"name": "こころ", "start": 18, "end": 24, "note": null, "pay": 7800, "transport": null}]},
+      VS: {"closed": true, "target": null, "staff": []},
+      PS: {"closed": false, "target": null, "staff": [{"name": "はづき", "start": 21, "end": 29, "note": null, "pay": null, "transport": null}]},
+      SC: {"closed": false, "target": null, "staff": [{"name": "よね", "start": 17, "end": 23, "note": null, "pay": 7500, "transport": 550}, {"name": "今井", "start": 15, "end": 29, "note": null, "pay": 5217, "transport": null}]}
+    },
+    "2026-12-24": {
+      GS: {"closed": false, "target": 40000, "staff": [{"name": "あんづ", "start": 20, "end": 26, "note": null, "pay": 9167, "transport": null}, {"name": "どるじ", "start": 21, "end": 29, "note": null, "pay": 9091, "transport": null}, {"name": "こころ", "start": 18, "end": 23, "note": null, "pay": 6300, "transport": null}]},
+      VS: {"closed": false, "target": null, "staff": [{"name": "文山", "start": 21, "end": 29, "note": null, "pay": 7407, "transport": null}]},
+      PS: {"closed": false, "target": null, "staff": [{"name": "はづき", "start": 21, "end": 29, "note": null, "pay": null, "transport": null}]},
+      SC: {"closed": true, "target": null, "staff": []}
+    },
+    "2026-12-25": {
+      GS: {"closed": false, "target": 40000, "staff": [{"name": "あんづ", "start": 18, "end": 26, "note": null, "pay": 9167, "transport": null}, {"name": "どるじ", "start": 21, "end": 29, "note": null, "pay": 9091, "transport": null}, {"name": "こころ", "start": 23, "end": 29, "note": null, "pay": 9000, "transport": null}]},
+      VS: {"closed": false, "target": null, "staff": [{"name": "文山", "start": 21, "end": 29, "note": null, "pay": 7407, "transport": null}]},
+      PS: {"closed": false, "target": null, "staff": [{"name": "はづき", "start": 21, "end": 29, "note": null, "pay": null, "transport": null}]},
+      SC: {"closed": false, "target": null, "staff": [{"name": "よね", "start": 17, "end": 23, "note": null, "pay": 7500, "transport": 550}, {"name": "今井", "start": 15, "end": 29, "note": null, "pay": 5217, "transport": null}]}
+    },
+    "2026-12-26": {
+      GS: {"closed": false, "target": 40000, "staff": [{"name": "あんづ", "start": 18, "end": 29, "note": null, "pay": 9167, "transport": null}, {"name": "どるじ", "start": 20, "end": 29, "note": null, "pay": 9091, "transport": null}, {"name": "こまち", "start": 23, "end": 29, "note": null, "pay": 9000, "transport": null}]},
+      VS: {"closed": false, "target": null, "staff": [{"name": "文山", "start": 21, "end": 29, "note": null, "pay": 7407, "transport": null}, {"name": "さら", "start": 21, "end": 29, "note": null, "pay": 11700, "transport": null}]},
+      PS: {"closed": false, "target": null, "staff": [{"name": "はづき", "start": 21, "end": 29, "note": null, "pay": null, "transport": null}]},
+      SC: {"closed": false, "target": null, "staff": [{"name": "よね", "start": 12, "end": 20, "note": null, "pay": 8700, "transport": 550}, {"name": "今井", "start": 15, "end": 29, "note": null, "pay": 5217, "transport": null}]}
+    },
+    "2026-12-27": {
+      GS: {"closed": false, "target": 80000, "staff": [{"name": "あんづ", "start": 20, "end": 29, "note": null, "pay": 9167, "transport": null}, {"name": "こまち", "start": 18, "end": 24, "note": null, "pay": 7800, "transport": null}]},
+      VS: {"closed": false, "target": null, "staff": [{"name": "文山", "start": 21, "end": 29, "note": null, "pay": 7407, "transport": null}]},
+      PS: {"closed": true, "target": null, "staff": []},
+      SC: {"closed": false, "target": null, "staff": [{"name": "よね", "start": 12, "end": 20, "note": null, "pay": 8700, "transport": 550}, {"name": "今井", "start": 15, "end": 29, "note": null, "pay": 5217, "transport": null}]}
+    },
+    "2026-12-28": {
+      GS: {"closed": false, "target": 100000, "staff": [{"name": "どるじ", "start": 21, "end": 29, "note": null, "pay": 9091, "transport": null}, {"name": "PD", "start": 20, "end": 26, "note": null, "pay": 8400, "transport": null}, {"name": "こころ", "start": 18, "end": 23, "note": null, "pay": 6300, "transport": null}, {"name": "あんづ", "start": null, "end": null, "note": "他店", "pay": null, "transport": null}]},
+      VS: {"closed": false, "target": null, "staff": [{"name": "文山", "start": 21, "end": 29, "note": null, "pay": 7407, "transport": null}]},
+      PS: {"closed": true, "target": null, "staff": []},
+      SC: {"closed": false, "target": null, "staff": [{"name": "よね", "start": 17, "end": 23, "note": null, "pay": 7500, "transport": 550}, {"name": "今井", "start": 15, "end": 29, "note": null, "pay": 5217, "transport": null}]}
+    },
+    "2026-12-29": {
+      GS: {"closed": false, "target": 40000, "staff": [{"name": "あんづ", "start": 20, "end": 29, "note": null, "pay": 9167, "transport": null}, {"name": "どるじ", "start": 21, "end": 29, "note": null, "pay": 9091, "transport": null}, {"name": "こまち", "start": 18, "end": 24, "note": null, "pay": 7800, "transport": null}]},
+      VS: {"closed": false, "target": null, "staff": [{"name": "文山", "start": 21, "end": 29, "note": null, "pay": 7407, "transport": null}, {"name": "さら", "start": 21, "end": 29, "note": null, "pay": 11700, "transport": null}]},
+      PS: {"closed": false, "target": null, "staff": [{"name": "はづき", "start": 21, "end": 29, "note": null, "pay": null, "transport": null}]},
+      SC: {"closed": false, "target": null, "staff": [{"name": "よね", "start": 12, "end": 20, "note": null, "pay": 8700, "transport": 550}, {"name": "今井", "start": 15, "end": 29, "note": null, "pay": 5217, "transport": null}]}
+    },
+    "2026-12-30": {
+      GS: {"closed": false, "target": 40000, "staff": [{"name": "あんづ", "start": 20, "end": 29, "note": null, "pay": 9167, "transport": null}, {"name": "どるじ", "start": 21, "end": 29, "note": null, "pay": 9091, "transport": null}, {"name": "こまち", "start": 18, "end": 24, "note": null, "pay": 7800, "transport": null}]},
+      VS: {"closed": false, "target": null, "staff": [{"name": "文山", "start": 21, "end": 29, "note": null, "pay": 7407, "transport": null}, {"name": "さら", "start": 21, "end": 29, "note": null, "pay": 11700, "transport": null}]},
+      PS: {"closed": false, "target": null, "staff": [{"name": "はづき", "start": 21, "end": 29, "note": null, "pay": null, "transport": null}]},
+      SC: {"closed": false, "target": null, "staff": [{"name": "よね", "start": 12, "end": 20, "note": null, "pay": 8700, "transport": 550}, {"name": "今井", "start": 15, "end": 29, "note": null, "pay": 5217, "transport": null}]}
+    },
+    "2026-12-31": {
+      GS: {"closed": false, "target": 40000, "staff": [{"name": "あんづ", "start": 18, "end": 29, "note": null, "pay": 9167, "transport": null}, {"name": "どるじ", "start": 20, "end": 29, "note": null, "pay": 9091, "transport": null}, {"name": "こまち", "start": 21, "end": 29, "note": null, "pay": 11700, "transport": null}, {"name": "そーだ", "start": 21, "end": 29, "note": null, "pay": 11700, "transport": null}]},
+      VS: {"closed": false, "target": null, "staff": [{"name": "文山", "start": 21, "end": 29, "note": null, "pay": 7407, "transport": null}, {"name": "さら", "start": 21, "end": 29, "note": null, "pay": 11700, "transport": null}]},
+      PS: {"closed": false, "target": null, "staff": [{"name": "はづき", "start": 21, "end": 29, "note": null, "pay": null, "transport": null}]},
+      SC: {"closed": false, "target": null, "staff": [{"name": "よね", "start": 17, "end": 21, "note": null, "pay": 4800, "transport": 550}, {"name": "今井", "start": 15, "end": 29, "note": null, "pay": 5217, "transport": null}]}
+    }
+  };
+  /* ▲▲ データここまで（毎朝の自動更新が差し替えるのは上だけ） ▲▲ */
+
+  (function(){
+    var META = SCHEDULE_META;
+    var DOW = ['日', '月', '火', '水', '木', '金', '土'];
+    function esc(s){
+      return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+        return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c];
+      });
+    }
+    function pad(n){ return (n < 10 ? '0' : '') + n; }
+    function yen(n){ return '¥' + Number(n).toLocaleString('ja-JP'); }
+    function parseDate(iso){ var p = iso.split('-'); return {y: +p[0], m: +p[1], d: +p[2]}; }
+    function isoOf(y, m, d){ return y + '-' + pad(m) + '-' + pad(d); }
+    function dowOf(iso){ var p = parseDate(iso); return new Date(Date.UTC(p.y, p.m - 1, p.d)).getUTCDay(); }
+    function addDays(iso, n){
+      var p = parseDate(iso);
+      var t = new Date(Date.UTC(p.y, p.m - 1, p.d + n));
+      return isoOf(t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate());
+    }
+    function md(iso){ var p = parseDate(iso); return p.m + '/' + p.d; }
+    function mdDow(iso){ return md(iso) + '（' + DOW[dowOf(iso)] + '）'; }
+    function longDate(iso){ var p = parseDate(iso); return p.m + '月' + p.d + '日（' + DOW[dowOf(iso)] + '）'; }
+    function minutesOf(hhmm){ var p = String(hhmm).split(':'); return (+p[0]) * 60 + (+p[1] || 0); }
+
+    /* 端末の今日は Asia/Tokyo 基準（軍曹のタイムゾーン設定に引きずられない） */
+    function nowJst(){
+      try {
+        var parts = new Intl.DateTimeFormat('en-US', {
+          timeZone: 'Asia/Tokyo', year: 'numeric', month: '2-digit', day: '2-digit',
+          hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+        }).formatToParts(new Date());
+        var o = {};
+        parts.forEach(function(p){ o[p.type] = p.value; });
+        return {date: o.year + '-' + o.month + '-' + o.day,
+                minutes: ((+o.hour) % 24) * 60 + (+o.minute)};
+      } catch (e) {
+        var d = new Date();
+        return {date: isoOf(d.getFullYear(), d.getMonth() + 1, d.getDate()),
+                minutes: d.getHours() * 60 + d.getMinutes()};
+      }
+    }
+
+    /* ===== 予定 ===== */
+    function inScheduleRange(iso){ return iso >= META.confirmedFrom && iso <= META.confirmedThrough; }
+    function byDateTime(a, b){
+      if (a.date !== b.date) return a.date < b.date ? -1 : 1;
+      var ta = a.time || '', tb = b.time || '';   /* 終日が先 */
+      return ta < tb ? -1 : ta > tb ? 1 : 0;
+    }
+    function eventsOn(iso){
+      return SCHEDULE_EVENTS.filter(function(ev){ return ev.date === iso; }).sort(byDateTime);
+    }
+    function timeRange(ev){ return ev.time ? ev.time + (ev.end ? '–' + ev.end : '') : '終日'; }
+
+    function renderTodaySchedule(today, nowMin){
+      var label = document.getElementById('todayScheduleLabel');
+      var list = document.getElementById('todayScheduleList');
+      if (label) label.textContent = '今日の予定 ' + mdDow(today);
+      if (list) {
+        if (!inScheduleRange(today)) {
+          list.innerHTML = '<li><span class="today-schedule-none sched-stale">' + esc(META.staleLabel) + '</span></li>';
+        } else {
+          var evs = eventsOn(today);
+          list.innerHTML = evs.length ? evs.map(function(ev){
+            return '<li><span class="today-schedule-time">' + esc(timeRange(ev)) + '</span>' +
+                   '<span class="today-schedule-title">' + esc(ev.title) + '</span></li>';
+          }).join('') : '<li><span class="today-schedule-none">今日の予定なし</span></li>';
+        }
+      }
+      /* 次の予定：今日の残り（終日・進行中・これから）があればそれ、無ければ翌日以降の最初 */
+      var main = document.getElementById('nextEventMain');
+      var note = document.getElementById('nextEventNote');
+      if (!main) return;
+      if (today > META.confirmedThrough) {
+        main.textContent = META.staleLabel;
+        if (note) note.textContent = md(META.confirmedThrough) + 'まで確認済み';
+        return;
+      }
+      var next = null;
+      SCHEDULE_EVENTS.slice().sort(byDateTime).forEach(function(ev){
+        if (next || ev.date < today || ev.date > META.confirmedThrough) return;
+        if (ev.date === today && ev.time) {
+          var endMin = ev.end ? minutesOf(ev.end) : minutesOf(ev.time);
+          if (endMin <= nowMin) return;   /* 終わった予定は飛ばす */
+        }
+        next = ev;
+      });
+      if (next) {
+        main.textContent = mdDow(next.date) + ' ' + (next.time || '終日') + ' ' + next.title;
+        if (note) note.textContent = META.fetchedShort;
+      } else {
+        main.textContent = md(META.confirmedThrough) + 'まで次の予定なし';
+        if (note) note.textContent = 'それ以降は未更新・' + META.fetchedShort;
+      }
+    }
+
+    function renderThreeDays(today){
+      var note = document.getElementById('schedNote');
+      if (!note) return;
+      var html = '';
+      for (var i = 0; i < 3; i++) {
+        var iso = addDays(today, i);
+        html += '<div class="sched-day"><div class="sched-date">' + longDate(iso) +
+                (i === 0 ? '<span class="sched-today">今日</span>' : '') + '</div>';
+        if (!inScheduleRange(iso)) {
+          html += '<div class="sched-none sched-stale">' + esc(META.staleLabel) + '</div>';
+        } else {
+          var evs = eventsOn(iso);
+          html += evs.length ? evs.map(function(ev){
+            return '<div class="sched-event"><div class="sched-time">' + esc(timeRange(ev)) + '</div>' +
+                   '<div><div class="sched-title">' + esc(ev.title) + '</div></div></div>';
+          }).join('') : '<div class="sched-none">予定なし</div>';
+        }
+        html += '</div>';
+      }
+      note.insertAdjacentHTML('beforebegin', html);
+      note.textContent = META.fetchedNote + '・' + md(META.confirmedThrough) + 'まで確認済み';
+    }
+
+    /* ===== 店舗の定休日・営業時間ルール =====
+       GS 定休なし（日曜14:00–23:00、他18:30–翌5:00）／PS 日・月定休 21:00–翌5:00／
+       VS 水定休 21:00–翌5:00／SoLaCe 火・木定休（月・金17:00–翌5:00、土・日12:00–翌5:00）。
+       SoLaCe水曜の営業時間は未確認のため出さない。シフトデータがある日は
+       closed フラグが正で、定休日でもシフトがあれば営業として出す（時間は推測しない）。
+       シフトが通常の閉店を超える日（年末のGS日曜など）も通常時間を出さない。 */
+    var STORE_DEFS = [
+      {key: 'GS', id: 'gs', badge: 'GS', name: 'GS ゲームサルーン', track: 'c-gs'},
+      {key: 'VS', id: 'vs', badge: 'VS', name: 'VS VSサルーン', track: 'c-vs'},
+      {key: 'PS', id: 'ps', badge: 'PS', name: 'PS ポケットサルーン', track: 'c-ps'},
+      {key: 'SC', id: 'solace', badge: 'SoLaCe', name: 'SoLaCe ソラス', track: 'c-solace', ref: true}
+    ];
+    function regularClosed(key, dow){
+      if (key === 'PS') return dow === 0 || dow === 1;
+      if (key === 'VS') return dow === 3;
+      if (key === 'SC') return dow === 2 || dow === 4;
+      return false;
+    }
+    function regularHours(key, dow){
+      if (key === 'GS') return dow === 0 ? {label: '14:00–23:00', close: 23} : {label: '18:30–翌5:00', close: 29};
+      if (key === 'VS' || key === 'PS') return {label: '21:00–翌5:00', close: 29};
+      if (key === 'SC') {
+        if (dow === 1 || dow === 5) return {label: '17:00–翌5:00', close: 29};
+        if (dow === 0 || dow === 6) return {label: '12:00–翌5:00', close: 29};
+        return null;
+      }
+      return null;
+    }
+    function storeState(def, iso, day){
+      var dow = dowOf(iso);
+      var regClosed = regularClosed(def.key, dow);
+      var sd = day ? day[def.key] : null;
+      if (sd && sd.closed) return {closed: true, regular: regClosed};
+      if (!sd && regClosed) return {closed: true, regular: true};
+      if (sd && regClosed) return {closed: false, kind: 'special'};
+      var h = regularHours(def.key, dow);
+      if (!h) return {closed: false, kind: 'hours-unconfirmed'};
+      if (sd && (sd.staff || []).some(function(s){ return s.end != null && s.end > h.close; })) {
+        return {closed: false, kind: 'irregular', regularLabel: h.label};
+      }
+      return {closed: false, kind: 'regular', hours: h.label};
+    }
+    function timedStaff(sd){
+      return ((sd && sd.staff) || []).filter(function(s){ return s.start != null && s.end != null; });
+    }
+    function hourLabel(h){ return h < 24 ? String(h) : '翌' + (h - 24); }
+    function chip(html, long){ return '<span class="sh-chip' + (long ? ' pace-long' : '') + '">' + html + '</span>'; }
+    function keyChip(k, v){ return chip('<span class="ck">' + k + '</span>' + v); }
+    function storeName(def, cls){
+      return '<span class="' + cls + '"><span class="store-badge badge-' + def.id + '">' + def.badge + '</span>' +
+             def.name + (def.ref && cls === 'sh-name' ? '<span class="ref-tag">参考</span>' : '') + '</span>';
+    }
+
+    /* ===== 今日の出勤（詳細。#sumShifts 要約はこの構造から自動生成される） ===== */
+    function renderShifts(today){
+      var root = document.getElementById('todayShifts');
+      if (!root) return;
+      root.setAttribute('data-date', today);
+      var day = DAILY_SHIFTS_DATA[today] || null;
+      var html = '<h3 class="shifts-title">今日の出勤 ' + mdDow(today) + '</h3>';
+      if (!day) {
+        root.innerHTML = html + '<p class="sh-stale">' + esc(META.shiftsStaleLabel) + '</p>';
+        return;
+      }
+      html += '<div class="sh-axis" aria-hidden="true"><span></span>' +
+        '<div class="sh-axis-scale"><span style="left:0">12</span><span style="left:17.6%">15</span>' +
+        '<span style="left:35.3%">18</span><span style="left:52.9%">21</span><span style="left:70.6%">翌0</span>' +
+        '<span style="left:88.2%">翌3</span><span style="left:100%">翌5</span></div><span></span></div>';
+      var dow = dowOf(today);
+      STORE_DEFS.forEach(function(def){
+        var sd = day[def.key] || null;
+        var state = storeState(def, today, day);
+        var timed = state.closed ? [] : timedStaff(sd);
+        var chips = [];
+        if (!sd) {
+          chips.push(chip('シフト未登録'));
+        } else if (state.closed) {
+          chips.push(chip('休業日' + (state.regular ? '（定休・' + DOW[dow] + '）' : '')));
+        } else {
+          if (sd.target != null) chips.push(keyChip('目標', yen(sd.target)));
+          if (state.hours) chips.push(keyChip('営業', state.hours));
+          if (state.kind === 'special') chips.push(chip('定休日だがシフト登録あり', true));
+          if (state.kind === 'irregular') chips.push(chip('通常（' + state.regularLabel + '）と異なるシフト', true));
+          chips.push(chip(timed.length ? timed.length + '名' : 'シフト未登録'));
+          var pay = 0, transport = 0, hasPay = false, missing = false;
+          timed.forEach(function(s){
+            if (s.pay != null) { pay += s.pay; hasPay = true; } else missing = true;
+            if (s.transport) transport += s.transport;
+          });
+          if (hasPay) {
+            chips.push(keyChip('人件費見込み', yen(pay + transport) +
+              (transport ? '（交通費' + yen(transport) + '込み）' : '') +
+              (missing ? '（一部未登録）' : '')));
+          }
+          (sd.staff || []).forEach(function(s){
+            if (s.start == null) chips.push(chip(esc(s.name) + 'は' + esc(s.note || '時間未登録'), true));
+            else if (s.note) chips.push(chip(esc(s.name) + '：' + esc(s.note), true));
+          });
+        }
+        html += '<div class="sh-store" data-store="' + def.id + '"><div class="sh-head">' +
+                storeName(def, 'sh-name') +
+                '<span class="sh-chips">' + chips.join('') + '</span></div>';
+        if (timed.length) {
+          html += '<div class="sh-rows">' + timed.map(function(s){
+            var st = Math.max(12, s.start), en = Math.min(29, s.end);
+            return '<div class="sh-row"><span class="sh-who">' + esc(s.name) + '</span>' +
+              '<div class="sh-track ' + def.track + '"><i style="left:' + ((st - 12) / 17 * 100).toFixed(1) +
+              '%;width:' + ((en - st) / 17 * 100).toFixed(1) + '%"></i></div>' +
+              '<span class="sh-when">' + hourLabel(s.start) + '–' + hourLabel(s.end) + '</span></div>';
+          }).join('') + '</div>';
+        }
+        html += '</div>';
+      });
+      root.innerHTML = html;
+    }
+
+    /* ===== 今日の店舗 ===== */
+    function renderStores(today){
+      var root = document.getElementById('todayStores');
+      if (!root) return;
+      var day = DAILY_SHIFTS_DATA[today] || null;
+      var dow = dowOf(today);
+      var html = '<h3 class="ts-title">今日の店舗 ' + mdDow(today) + '</h3><ul class="ts-list">';
+      STORE_DEFS.forEach(function(def){
+        var state = storeState(def, today, day);
+        var sd = day ? day[def.key] : null;
+        var text, cls = 'ts-state';
+        if (state.closed) {
+          text = state.regular ? '定休日（' + DOW[dow] + '）' : '休業日';
+          cls += ' closed';
+        } else if (state.kind === 'special') {
+          text = '営業（定休日だがシフト登録あり）';
+        } else if (state.kind === 'irregular') {
+          text = '営業（通常 ' + state.regularLabel.replace('–', '〜') + ' とは異なるシフト登録あり）';
+        } else if (state.kind === 'hours-unconfirmed') {
+          text = '通常営業（営業時間未確認）';
+        } else {
+          text = (def.key === 'GS' && dow === 0 ? '日曜通常営業' : '通常営業') +
+                 '（' + state.hours.replace('–', '〜') + '）';
+        }
+        if (!state.closed && day && !timedStaff(sd).length) text += '・シフト未登録';
+        html += '<li>' + storeName(def, 'ts-name') + '<span class="' + cls + '">' + esc(text) + '</span></li>';
+      });
+      html += '</ul>';
+      if (!day) {
+        html += '<p class="ts-note">シフトデータ未更新のため定休日ルールのみで表示（特別営業・臨時休業は未確認）</p>';
+      }
+      root.innerHTML = html;
+    }
+
+    var now = nowJst();
+    renderTodaySchedule(now.date, now.minutes);
+    renderThreeDays(now.date);
+    renderShifts(now.date);
+    renderStores(now.date);
+  })();
+</script>
+<script>
   // ===== 1画面ボードの自動表示 =====
   // 合計・前日売上・出勤要約・健康要約は、詳細カードと STORES から毎回生成する。
-  // 毎朝の同期が詳細側（.dash-total / STORES / #todayShifts / .health-card）を
-  // 更新すれば、ボード側は自動で同じ数字になる（手書きの二重管理をしない）。
+  // 毎朝の同期が詳細側（.dash-total / STORES / .health-card）と予定・出勤の
+  // データ定数（SCHEDULE_EVENTS / DAILY_SHIFTS_DATA）を更新すれば、ボード側は
+  // 自動で同じ数字になる（手書きの二重管理をしない）。
   (function(){
     function el(tag, cls, text){
       var e = document.createElement(tag);
@@ -3214,7 +3527,13 @@
         }
         grid.appendChild(box);
       });
-      sumShifts.appendChild(grid);
+      if (grid.children.length) {
+        sumShifts.appendChild(grid);
+      } else {
+        /* 出勤データ未更新の日：詳細カードの未更新表示をそのまま要約にも出す */
+        var staleShifts = txt(shifts, '.sh-stale');
+        if (staleShifts) sumShifts.appendChild(el('span', 'sum-empty sched-stale', staleShifts));
+      }
     }
 
     /* 健康の要約 ← .health-card（短い語句と数字だけ） */
