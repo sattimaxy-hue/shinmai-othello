@@ -1100,7 +1100,7 @@
         <div class="hud-foot" id="railHudFoot" hidden><span class="hud-page" id="railHudPage"></span><span>タップで詳細 ／ 8秒ごとに自動切替</span></div>
       </div>
       <details class="card-more"><summary>時刻表の注記・公式リンク</summary>
-        <div class="rail-sort-note" id="railSortNote">位置情報が取れると、地下鉄・JR・名鉄・バスを現在地から近い順に並び替えます</div>
+        <div class="rail-sort-note" id="railSortNote">位置情報が取れると、地下鉄・JR・名鉄・バスの最寄り5か所を現在地から近い順に表示します</div>
         <p class="rail-note">時刻表ベースの時刻です。遅延・運休は反映されません。<br>地下鉄：名古屋市交通局 公式サイト地下鉄時刻表（2026年12月20日取得、東山線2025年3月29日／名城線・名港線2025年9月29日改正ほか、年末年始・大晦日終夜対応）<br>JR：JR東海公式 2026年3月14日改正（2027年3月12日まで）／名鉄：公式 2026年3月14日改正（次回改正未発表、2027年3月前に再確認）<br>名鉄バス：名鉄公式時刻表検索 2026年12月1日改定・2026年12月20日取得（平日／土曜日／休日、12/29〜1/3は休日ダイヤ）。名鉄東岡崎駅は南口12番・北口2番の大門駅と大樹寺・北口4番を収録し、他ののりばと名鉄東部交通（西尾駅等）は未収録。<br>年末年始：名鉄鉄道は12/29〜1/3が土休日ダイヤ、名鉄バスは12/29〜1/3が休日ダイヤ、JRは12/30〜1/3が土休日ダイヤ（JRの12/29は平日）。地下鉄は12/29〜30土休日、12/31〜1/3は東山線のみ年末年始ダイヤで、大晦日は終夜運転。</p>
       <div class="dev-links" id="stationLinks"></div>
       <div class="dev-sub geo-note" id="stationGeoNote" hidden></div>
@@ -2524,10 +2524,11 @@
 <script>
   // ===== JR・名鉄・名鉄バス ＋ 横断最寄り順ページャー（最寄り駅カード） =====
   // 位置情報が取れたら、地下鉄9駅・JR・名鉄7駅・名鉄バス3停留所の全19か所を
-  // 横断して現在地からの距離が近い順に並べた単一のカウントダウンページャーに
+  // 横断して現在地からの距離が近い順に並べ、最寄り5か所（駅・停留所単位。
+  // 金山のJR／地下鉄／名鉄はそれぞれ別か所）だけの単一カウントダウンページャーに
   // 切り替える（先頭は全体の最寄り、同一駅・停留所の中は発車が近い順、2行ずつ
-  // 8秒送り）。金山のJR／名鉄／地下鉄のように近い駅同士も距離順にそのまま並ぶ
-  // ため、「すべて表示」トグルは廃止した。
+  // 8秒送り）。位置が更新されるたびに5か所を選び直し、ページは先頭に戻る。
+  // 「すべて表示」トグルは廃止した。
   // 位置情報が取れる前／拒否／失敗時は従来表示のまま（地下鉄は名古屋市内の
   // 仮位置で最寄り1駅、JR・名鉄・バスは従来順の別グループ）。
   //
@@ -2798,17 +2799,18 @@
     // ===== 表示モード =====
     // legacy ：位置が取れる前／拒否／失敗。地下鉄（仮位置の最寄り1駅）とは別に、
     //          JR・名鉄・バスを従来順のグループで出す従来表示。
-    // unified：位置が取れた後。全19か所を距離順に並べた単一ページャー。
+    // unified：位置が取れた後。全19か所から最寄り5か所だけを距離順に並べた単一ページャー。
     var ttMode = 'legacy';
     var subRefsU = [];      // 横断表示中の地下鉄方面
     var unifiedRefs = [];   // 横断表示中の全方面（地下鉄＋JR・名鉄・バス）
     var unifiedState = { page: 0, tick: 0 };
+    var NEAREST_LIMIT = 5; // 位置取得後にページャーへ入れる駅・停留所の数（金山のJR／地下鉄／名鉄は別か所）
     var railGroup = document.getElementById('railGroup');
     var stationCountEl = document.getElementById('stationCount');
     var stationMainEl = document.getElementById('stationMain');
     var stationSubEl = document.getElementById('stationSub');
     var stationLinksEl = document.getElementById('stationLinks');
-    var FALLBACK_NOTE = '位置情報が取れると、地下鉄・JR・名鉄・バスを現在地から近い順に並び替えます';
+    var FALLBACK_NOTE = '位置情報が取れると、地下鉄・JR・名鉄・バスの最寄り5か所を現在地から近い順に表示します';
 
     function renderLegacy(){
       ttMode = 'legacy';
@@ -3039,11 +3041,13 @@
       if (pageEl) pageEl.textContent = pages > 1 ? (unifiedState.page + 1) + '/' + pages : '';
       if (window.__fitHudRows) window.__fitHudRows();
     }
-    // 位置が取れた瞬間に横断最寄り順へ切り替える（ページは必ず先頭＝全体の最寄り）
+    // 位置が取れた瞬間に横断最寄り順へ切り替える（ページは必ず先頭＝全体の最寄り）。
+    // ページャーに入れるのは距離順の上位5か所（駅・停留所単位）の方面だけ。
+    // 位置更新のたびにここが呼ばれて作り直すので、5か所も入れ替わり先頭に戻る。
     window.__ttUnifiedApply = function(lat, lon){
       lat = Number(lat); lon = Number(lon);
       if (!isFinite(lat) || !isFinite(lon) || !stationCountEl) return;
-      var ordered = orderEntries(lat, lon);
+      var ordered = orderEntries(lat, lon).slice(0, NEAREST_LIMIT);
       if (!ordered.length) return;
       ttMode = 'unified';
       cdRefs = [];
@@ -3078,10 +3082,10 @@
       });
       if (stationMainEl) stationMainEl.textContent = ordered[0].name;
       if (stationSubEl) stationSubEl.textContent =
-        '現在地から近い順 ・ 最寄り ' + fmtDist(ordered[0].dist) + ' ・ 全' + ordered.length + 'か所';
+        '最寄り' + ordered.length + 'か所 ・ 現在地から近い順 ・ 最寄り ' + fmtDist(ordered[0].dist);
       if (stationLinksEl) stationLinksEl.textContent =
         '時刻表データ出典：名古屋市交通局 公式サイト地下鉄時刻表（2026年12月20日取得）／東山線 2025年3月29日改正・名城線・名港線 2025年9月29日改正ほか／年末年始・大晦日終夜対応';
-      if (note) note.textContent = '現在地から近い順に表示中（最寄りは ' + ordered[0].name + '）';
+      if (note) note.textContent = '最寄り' + ordered.length + 'か所を現在地から近い順に表示中（最寄りは ' + ordered[0].name + '）';
       unifiedState.page = 0;
       unifiedState.tick = 0;
       updateCountdowns();
