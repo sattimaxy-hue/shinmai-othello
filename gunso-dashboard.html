@@ -1005,6 +1005,28 @@
     .sum-sched .next-event{margin-top:6px;padding:6px 12px}
     .hero .dev-card{padding:.5rem .85rem .45rem}
   }
+
+  /* ===== 横断最寄り順（位置取得後） =====
+     地下鉄・JR・名鉄・名鉄バスを1つのページャーにし、駅・停留所は現在地からの
+     距離順、同一駅の中は発車が近い順。1行＝上段に駅名と距離、下段に路線・方面と
+     MM:SS。カードが1グループに減るぶん、行とカウントダウンを大きくして読む */
+  .rail-group[hidden]{display:none}
+  .station-card .tt-dir.tt-unified{flex-wrap:wrap;padding:7px 9px 8px;margin-top:6px;row-gap:3px}
+  .tt-station{flex:0 0 100%;display:flex;flex-wrap:wrap;gap:2px 9px;align-items:center;min-width:0;
+    font-size:.84rem;font-weight:800;color:var(--muted);line-height:1.3;font-variant-numeric:tabular-nums}
+  .tt-station-name{color:#ffffff;white-space:nowrap}
+  .tt-station-dist{white-space:nowrap}
+  .tt-station .rail-nearest{display:inline-block}
+  .station-card .tt-dir.tt-unified.is-nearest-station:not(.is-imminent):not(.is-soon){border-color:var(--accent)}
+  .station-card .tt-unified .tt-count{font-size:calc(1.72rem * var(--rs,1))}
+  .station-card .tt-unified .tt-dest{font-size:calc(.95rem * var(--rs,1))}
+  .station-card .tt-unified .tt-line{font-size:calc(.72rem * var(--rs,1))}
+  @media (min-width:980px) and (orientation:landscape){
+    .station-card .tt-dir.tt-unified{padding:.42rem .6rem .5rem;margin-top:.4rem}
+    .station-card .tt-unified .tt-count{font-size:calc(1.85rem * var(--rs,1))}
+    .station-card .tt-unified .tt-dest{font-size:calc(1.02rem * var(--rs,1))}
+    .tt-station{font-size:.88rem}
+  }
 </style>
 </head>
 <body>
@@ -1072,14 +1094,13 @@
       <div class="dev-sub" id="stationSub">&nbsp;</div>
       <div class="dev-count" id="stationCount"></div>
       <div class="hud-foot" id="subHudFoot" hidden><span class="hud-page" id="subHudPage"></span><span>タップで詳細 ／ 8秒ごとに自動切替</span></div>
-      <div class="rail-group">
-        <div class="rail-group-label">JR・名鉄・名鉄バス（最寄り駅）</div>
-        <button type="button" class="rail-toggle-btn" id="railToggleBtn" hidden>すべて表示</button>
+      <div class="rail-group" id="railGroup">
+        <div class="rail-group-label">JR・名鉄・名鉄バス</div>
         <div id="railCount"></div>
         <div class="hud-foot" id="railHudFoot" hidden><span class="hud-page" id="railHudPage"></span><span>タップで詳細 ／ 8秒ごとに自動切替</span></div>
       </div>
       <details class="card-more"><summary>時刻表の注記・公式リンク</summary>
-        <div class="rail-sort-note" id="railSortNote">位置情報が取れると、現在地から近い駅順に並び替えます</div>
+        <div class="rail-sort-note" id="railSortNote">位置情報が取れると、地下鉄・JR・名鉄・バスを現在地から近い順に並び替えます</div>
         <p class="rail-note">時刻表ベースの時刻です。遅延・運休は反映されません。<br>地下鉄：名古屋市交通局 公式サイト地下鉄時刻表（2026年12月20日取得、東山線2025年3月29日／名城線・名港線2025年9月29日改正ほか、年末年始・大晦日終夜対応）<br>JR：JR東海公式 2026年3月14日改正（2027年3月12日まで）／名鉄：公式 2026年3月14日改正（次回改正未発表、2027年3月前に再確認）<br>名鉄バス：名鉄公式時刻表検索 2026年12月1日改定・2026年12月20日取得（平日／土曜日／休日、12/29〜1/3は休日ダイヤ）。名鉄東岡崎駅は南口12番・北口2番の大門駅と大樹寺・北口4番を収録し、他ののりばと名鉄東部交通（西尾駅等）は未収録。<br>年末年始：名鉄鉄道は12/29〜1/3が土休日ダイヤ、名鉄バスは12/29〜1/3が休日ダイヤ、JRは12/30〜1/3が土休日ダイヤ（JRの12/29は平日）。地下鉄は12/29〜30土休日、12/31〜1/3は東山線のみ年末年始ダイヤで、大晦日は終夜運転。</p>
       <div class="dev-links" id="stationLinks"></div>
       <div class="dev-sub geo-note" id="stationGeoNote" hidden></div>
@@ -1857,9 +1878,11 @@
       wIcon.innerHTML = '';
       wPrecip.textContent = '';
       if (wHourly) wHourly.innerHTML = '';
-      sMain.textContent = '位置情報が取得できません';
-      sSub.textContent = 'この環境では位置情報が使えません';
-      sCount.textContent = '';
+      // 時刻表は従来表示（地下鉄は名古屋市内の仮位置、JR・名鉄・バスは従来順）
+      showGeoNote('この環境では位置情報が使えないため、名古屋市内として表示中');
+      window.__lastFix = null;
+      if (window.__ttUnifiedReset) window.__ttUnifiedReset();
+      loadStation(FALLBACK_LAT, FALLBACK_LON);
     }
     // 月齢：既知の新月（2000年1月6日）からの経過日数を朔望月で割って計算（位置情報は不要）
     (function(){
@@ -2185,14 +2208,27 @@
       sCount.textContent = '';
     }
 
+    // 位置が取れたときの共通適用（通常 geolocation と APK の AndroidLocation
+    // ブリッジ／__nativeLocation プッシュの両経路が必ずここを通る）。
+    // 天気を出し、時刻表は地下鉄・JR・名鉄・バス横断の最寄り順ページャーへ
+    // リロードなしで切り替える。横断表示のスクリプトがまだ読み込まれて
+    // いなければ __lastFix に残し、そちらが起動時に切り替える。
+    function applyLocationFix(lat, lon){
+      hideGeoNote();
+      loadWeather(lat, lon);
+      window.__lastFix = { lat: lat, lon: lon };
+      if (window.__ttUnifiedApply) {
+        if (ttTimer) { clearInterval(ttTimer); ttTimer = null; }
+        window.__ttUnifiedApply(lat, lon);
+      } else {
+        loadStation(lat, lon);
+      }
+    }
     function onGeoSuccess(pos){
       if (typeof nativeLocationUsed !== 'undefined' && nativeLocationUsed) { finishLocRefresh(); return; }
       finishLocRefresh();
       setLocStatus('位置：取得済み（geolocation ' + fmtClockTime(new Date()) + '）');
-      loadWeather(pos.coords.latitude, pos.coords.longitude);
-      loadStation(pos.coords.latitude, pos.coords.longitude);
-      window.__lastFix = { lat: pos.coords.latitude, lon: pos.coords.longitude };
-      if (window.__sortRailByDistance) window.__sortRailByDistance(pos.coords.latitude, pos.coords.longitude);
+      applyLocationFix(pos.coords.latitude, pos.coords.longitude);
     }
     // 両段階とも失敗したら、名古屋市中区の座標を仮の現在地として表示する（仮表示であることを明記）
     var FALLBACK_LAT = 35.168, FALLBACK_LON = 136.907;
@@ -2207,10 +2243,11 @@
       }
       showGeoNote(noteText);
       loadWeather(FALLBACK_LAT, FALLBACK_LON);
-      loadStation(FALLBACK_LAT, FALLBACK_LON);
-      // 位置情報が取れないときは、JR・名鉄・名鉄バスは従来どおりの並びに戻す
+      // 位置情報が取れないときは従来表示に戻す（地下鉄は名古屋市内の仮位置、
+      // JR・名鉄・名鉄バスは従来順の別グループ）
       window.__lastFix = null;
-      if (window.__resetRailOrder) window.__resetRailOrder();
+      if (window.__ttUnifiedReset) window.__ttUnifiedReset();
+      loadStation(FALLBACK_LAT, FALLBACK_LON);
     }
     // ===== アプリ（軍曹ダッシュボード）連携：アプリ側の位置情報を優先する =====
     var nativeLocationUsed = false;
@@ -2224,12 +2261,8 @@
       nativeLocationUsed = true;
       if (nativePollTimer) { clearInterval(nativePollTimer); nativePollTimer = null; }
       finishLocRefresh();
-      hideGeoNote();
       setLocStatus('位置：取得済み（アプリ連携 ' + fmtClockTime(new Date()) + '）');
-      loadWeather(lat, lon);
-      loadStation(lat, lon);
-      window.__lastFix = { lat: lat, lon: lon };
-      if (window.__sortRailByDistance) window.__sortRailByDistance(lat, lon);
+      applyLocationFix(lat, lon);
       return true;
     }
     // アプリが新しい位置をプッシュしてきたときに呼ぶグローバル関数
@@ -2312,6 +2345,7 @@
         wIcon.innerHTML = '';
         wPrecip.textContent = '';
         if (wHourly) wHourly.innerHTML = '';
+        if (ttTimer) { clearInterval(ttTimer); ttTimer = null; }
         sMain.textContent = '位置情報を取得中…';
         sSub.textContent = ' ';
         sCount.textContent = '';
@@ -2488,13 +2522,14 @@
   })();
 </script>
 <script>
-  // ===== JR・名鉄・名鉄バス 最寄り駅（最寄り駅カードに統合） =====
-  // 地下鉄の最寄り駅判定と同じ考え方で、候補駅の座標と現在地との距離を計算し、
-  // 近い順に並べて表示する。位置情報が取れている場合は最寄りの1件だけを表示し、
-  // 「すべて表示」の切り替えで他の候補も近い順に表示できる（デフォルトは最寄りのみ）。
-  // 金山はJRと名鉄、名古屋もJRと名鉄が数十〜数百mしか離れていないため、
-  // もう一方を見たいときは「すべて表示」を使う。
-  // 位置情報が取れない場合は従来どおりの並びで全候補を表示する。
+  // ===== JR・名鉄・名鉄バス ＋ 横断最寄り順ページャー（最寄り駅カード） =====
+  // 位置情報が取れたら、地下鉄9駅・JR・名鉄7駅・名鉄バス3停留所の全19か所を
+  // 横断して現在地からの距離が近い順に並べた単一のカウントダウンページャーに
+  // 切り替える（先頭は全体の最寄り、同一駅・停留所の中は発車が近い順、2行ずつ
+  // 8秒送り）。金山のJR／名鉄／地下鉄のように近い駅同士も距離順にそのまま並ぶ
+  // ため、「すべて表示」トグルは廃止した。
+  // 位置情報が取れる前／拒否／失敗時は従来表示のまま（地下鉄は名古屋市内の
+  // 仮位置で最寄り1駅、JR・名鉄・バスは従来順の別グループ）。
   //
   // 【2026-12-20 再整備】JR・名鉄は7駅19方面。JR金山（東海道2方面＋中央線2方面）、
   // JR名古屋の岐阜・大垣方面と中央線、JR岡崎の豊橋・浜松方面、名鉄名古屋の
@@ -2527,7 +2562,6 @@
     var host = document.getElementById('railCount');
     if (!host) return;
     var note = document.getElementById('railSortNote');
-    var toggleBtn = document.getElementById('railToggleBtn');
     // 候補駅（配列の並び＝位置情報が取れないときの従来どおりの表示順）。
     // 電車7駅19方面 ＋ 名鉄バス3停留所9方面（公式2026年12月1日改定・平日／土曜日／休日）
     var stations = [
@@ -2695,7 +2729,7 @@
       return box;
     }
     function updateCountdowns(){
-      if (!cdRefs.length) return;
+      if (!cdRefs.length && !subRefsU.length) return;
       var now = new Date();
       var svc = new Date(now.getFullYear(), now.getMonth(), now.getDate());
       var nowSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
@@ -2757,73 +2791,309 @@
           d.endedEl.textContent = '運行終了／翌日始発 ' + (t0 ? t0 + ' ' : '') + fmtClock(tl[0]) + '発' + (dnT ? ' ' + dnT : '');
         }
       });
-      hudSortPage(cdRefs, 'rail');
+      if (ttMode === 'unified') { updateSubwayUnified(); unifiedPage(); }
+      else hudSortPage(cdRefs, 'rail');
     }
     setInterval(updateCountdowns, 1000);
-    // 位置情報が取れているときは最寄りの駅・バス停だけを表示する（デフォルト）。
-    // 「すべて表示」をタップすると他の候補も近い順で表示する。
-    // 位置情報が取れないときは切り替え自体を出さず、従来どおり全候補を表示する。
-    var showAll = false;
-    var lastSorted = null;
-    // sorted=false のときは従来どおりの並び・距離表示なし
-    function render(list, sorted){
+    // ===== 表示モード =====
+    // legacy ：位置が取れる前／拒否／失敗。地下鉄（仮位置の最寄り1駅）とは別に、
+    //          JR・名鉄・バスを従来順のグループで出す従来表示。
+    // unified：位置が取れた後。全19か所を距離順に並べた単一ページャー。
+    var ttMode = 'legacy';
+    var subRefsU = [];      // 横断表示中の地下鉄方面
+    var unifiedRefs = [];   // 横断表示中の全方面（地下鉄＋JR・名鉄・バス）
+    var unifiedState = { page: 0, tick: 0 };
+    var railGroup = document.getElementById('railGroup');
+    var stationCountEl = document.getElementById('stationCount');
+    var stationMainEl = document.getElementById('stationMain');
+    var stationSubEl = document.getElementById('stationSub');
+    var stationLinksEl = document.getElementById('stationLinks');
+    var FALLBACK_NOTE = '位置情報が取れると、地下鉄・JR・名鉄・バスを現在地から近い順に並び替えます';
+
+    function renderLegacy(){
+      ttMode = 'legacy';
+      subRefsU = [];
+      unifiedRefs = [];
       cdRefs = [];
       host.textContent = '';
-      var visible = (sorted && !showAll) ? list.slice(0, 1) : list;
-      visible.forEach(function(st, idx){
+      if (railGroup) railGroup.hidden = false;
+      stations.forEach(function(st){
         var group = document.createElement('div');
-        group.className = 'rail-station' + (sorted && idx === 0 ? ' is-nearest' : '');
-        if (sorted) {
-          var dist = document.createElement('div');
-          dist.className = 'rail-dist';
-          var distText = document.createElement('span');
-          distText.textContent = st.name + ' ・ 現在地から ' + fmtDist(st.dist);
-          var badge = document.createElement('span');
-          badge.className = 'rail-nearest';
-          badge.textContent = '最寄り';
-          dist.appendChild(distText);
-          dist.appendChild(badge);
-          group.appendChild(dist);
-        }
+        group.className = 'rail-station';
         st.blocks.forEach(function(it){ group.appendChild(it.tt ? buildCountdownBlock(it) : buildBlock(it)); });
         host.appendChild(group);
       });
-      if (note) {
-        if (sorted && !showAll) {
-          note.textContent = '最寄りの ' + list[0].name + ' のみ表示中';
-        } else if (sorted) {
-          note.textContent = '現在地から近い順に表示中（最寄りは ' + list[0].name + '）';
-        } else {
-          note.textContent = '位置情報が取れると、現在地から近い駅順に並び替えます';
-        }
-      }
-      if (toggleBtn) {
-        toggleBtn.hidden = !sorted;
-        toggleBtn.textContent = showAll ? '最寄りのみ表示に戻す' : 'すべて表示';
-      }
+      if (note) note.textContent = FALLBACK_NOTE;
       updateCountdowns();
     }
-    render(stations, false);
-    // 現在地が取れたら距離を計算して近い順に並び替える（同距離は従来順を維持）
-    window.__sortRailByDistance = function(lat, lon){
-      if (typeof lat !== 'number' || typeof lon !== 'number' || isNaN(lat) || isNaN(lon)) return;
-      var list = stations.map(function(st, i){
-        return { name: st.name, blocks: st.blocks, dist: distMeters(lat, lon, st.lat, st.lon), idx: i };
+
+    // 全候補（地下鉄9駅＋JR・名鉄7駅＋名鉄バス3停留所）。座標は内蔵データのまま。
+    function ttEntries(){
+      var list = [];
+      (typeof SUBWAY_STATIONS !== 'undefined' ? SUBWAY_STATIONS : []).forEach(function(st){
+        list.push({ name: st.name + '駅（地下鉄）', kind: 'subway', lat: st.lat, lon: st.lon, subway: st, idx: list.length });
+      });
+      stations.forEach(function(st){
+        var isBus = !!(st.blocks[0] && st.blocks[0].tt && st.blocks[0].tt.vehicle === 'bus');
+        list.push({ name: st.name, kind: isBus ? 'bus' : 'rail', lat: st.lat, lon: st.lon, blocks: st.blocks, idx: list.length });
+      });
+      return list;
+    }
+    // 現在地からの距離が近い順（同距離は内蔵データの並びを維持）
+    function orderEntries(lat, lon){
+      var list = ttEntries().map(function(e){
+        e.dist = distMeters(lat, lon, e.lat, e.lon);
+        return e;
       });
       list.sort(function(a, b){ return (a.dist - b.dist) || (a.idx - b.idx); });
-      lastSorted = list;
-      render(list, true);
+      return list;
+    }
+    // 検証用：座標を与えると横断距離順の駅・停留所名と距離（m）の配列を返す純粋関数
+    window.__ttOrderByDistance = function(lat, lon){
+      lat = Number(lat); lon = Number(lon);
+      if (!isFinite(lat) || !isFinite(lon)) return [];
+      return orderEntries(lat, lon).map(function(e){
+        return { name: e.name, kind: e.kind, lat: e.lat, lon: e.lon,
+                 dist: Math.round(e.dist), distanceMeters: Math.round(e.dist) };
+      });
     };
-    // 位置情報が取れないときは従来どおりの並びに戻す（切り替えも隠して全候補表示）
-    window.__resetRailOrder = function(){ lastSorted = null; showAll = false; render(stations, false); };
-    if (toggleBtn) {
-      toggleBtn.addEventListener('click', function(){
-        showAll = !showAll;
-        if (lastSorted) render(lastSorted, true);
+
+    // 行の上段：駅・停留所名と現在地からの距離（地下鉄の行にも必ず駅名を出す）
+    function stationLineEl(entry, rank){
+      var el = document.createElement('div');
+      el.className = 'tt-station';
+      var nameEl = document.createElement('span');
+      nameEl.className = 'tt-station-name';
+      nameEl.textContent = entry.name;
+      var distEl = document.createElement('span');
+      distEl.className = 'tt-station-dist';
+      distEl.textContent = '現在地から ' + fmtDist(entry.dist);
+      el.appendChild(nameEl);
+      el.appendChild(distEl);
+      if (rank === 0) {
+        var badge = document.createElement('span');
+        badge.className = 'rail-nearest';
+        badge.textContent = '最寄り';
+        el.appendChild(badge);
+      }
+      return el;
+    }
+    function markUnified(box, entry, rank, dirIdx){
+      box.classList.add('tt-unified');
+      if (rank === 0) box.classList.add('is-nearest-station');
+      box.insertBefore(stationLineEl(entry, rank), box.firstChild);
+      return dirIdx;
+    }
+    // 地下鉄1方面の行（JR・名鉄・バスと同じHUD形式。詳細にダイヤ種別と公式リンク）
+    function buildSubwayBlock(line, dir){
+      var box = document.createElement('div');
+      box.className = 'tt-dir';
+      var head = document.createElement('div');
+      head.className = 'tt-head';
+      var lineEl = document.createElement('span');
+      lineEl.className = 'tt-line';
+      lineEl.textContent = line.line;
+      var destEl = document.createElement('span');
+      destEl.className = 'tt-dest';
+      destEl.textContent = dir.label;
+      var diaEl = document.createElement('span');
+      diaEl.className = 'rail-dia';
+      head.appendChild(lineEl);
+      head.appendChild(destEl);
+      head.appendChild(diaEl);
+      var body = document.createElement('div');
+      body.className = 'tt-body';
+      var nextEl = document.createElement('div');
+      nextEl.className = 'tt-next';
+      var labEl = document.createElement('span');
+      labEl.className = 'tt-count-label';
+      labEl.textContent = '次の電車まで あと';
+      var countEl = document.createElement('span');
+      countEl.className = 'tt-count';
+      countEl.textContent = '計算中…';
+      var flagEl = document.createElement('span');
+      flagEl.className = 'tt-flag';
+      flagEl.hidden = true;
+      nextEl.appendChild(labEl);
+      nextEl.appendChild(countEl);
+      nextEl.appendChild(flagEl);
+      var depRow = document.createElement('div');
+      depRow.className = 'tt-dep-row';
+      var depEl = document.createElement('span');
+      depEl.className = 'tt-dep';
+      depRow.appendChild(depEl);
+      var afterEl = document.createElement('div');
+      afterEl.className = 'tt-after';
+      var afterLabEl = document.createElement('span');
+      afterLabEl.className = 'tt-after-label';
+      var afterTimeEl = document.createElement('span');
+      afterEl.appendChild(afterLabEl);
+      afterEl.appendChild(afterTimeEl);
+      var endedEl = document.createElement('div');
+      endedEl.className = 'tt-ended';
+      endedEl.hidden = true;
+      body.appendChild(nextEl);
+      body.appendChild(depRow);
+      body.appendChild(afterEl);
+      body.appendChild(endedEl);
+      var row = document.createElement('div');
+      row.className = 'tt-link-row';
+      var a = document.createElement('a');
+      a.href = 'https://www.kotsu.city.nagoya.jp/';
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.textContent = '公式サイトで時刻表を確認';
+      row.appendChild(a);
+      box.appendChild(head);
+      box.appendChild(body);
+      box.appendChild(row);
+      var ref = { box: box, nextEl: nextEl, countEl: countEl, depEl: depEl, depRow: depRow,
+        flagEl: flagEl, afterEl: afterEl, afterLabEl: afterLabEl, afterTimeEl: afterTimeEl,
+        endedEl: endedEl, diaEl: diaEl, line: line.line,
+        wd: dir.wd.split(',').map(Number), hd: dir.hd.split(',').map(Number),
+        ny: dir.ny ? dir.ny.split(',').map(Number) : null,
+        an: dir.an ? dir.an.split(',').map(Number) : null };
+      subRefsU.push(ref);
+      return ref;
+    }
+    // 地下鉄のカウントダウン更新（ダイヤ判定・営業日切替は従来の地下鉄表示と同一。
+    // 年末年始・大晦日終夜は window.__ttSubwayList がそのまま決める）
+    function updateSubwayUnified(){
+      if (!subRefsU.length) return;
+      var now = new Date();
+      var svc = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      var nowSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+      var cutoff = (window.__ttYmd && window.__ttYmd(now) === '2027-01-01') ? 6 : 4;
+      if (now.getHours() < cutoff) { svc.setDate(svc.getDate() - 1); nowSec += 86400; }
+      subRefsU.forEach(function(d){
+        var info = window.__ttSubwayList(svc, d);
+        var list = info.list;
+        if (d.diaEl) d.diaEl.textContent = window.__ttSubwayLabel([info]);
+        var i = 0;
+        while (i < list.length && list[i] * 60 < nowSec) i++;
+        if (i < list.length) {
+          var remain = list[i] * 60 - nowSec;
+          d._remain = remain;
+          d.nextEl.hidden = false;
+          d.depRow.hidden = false;
+          d.endedEl.hidden = true;
+          d.countEl.textContent = fmtDur(remain);
+          d.depEl.textContent = fmtClock(list[i]) + '発';
+          if (i + 1 < list.length) { d.afterEl.hidden = false; d.afterLabEl.textContent = '次々発'; d.afterTimeEl.textContent = fmtClock(list[i + 1]) + '発'; }
+          else { d.afterEl.hidden = true; d.afterLabEl.textContent = ''; d.afterTimeEl.textContent = ''; }
+          d.box.classList.toggle('is-imminent', remain <= 180);
+          d.box.classList.toggle('is-soon', remain > 180 && remain <= 300);
+          if (remain <= 180) {
+            d.flagEl.hidden = false;
+            d.flagEl.className = 'tt-flag is-imminent';
+            d.flagEl.textContent = 'まもなく発車';
+          } else if (remain <= 300) {
+            d.flagEl.hidden = false;
+            d.flagEl.className = 'tt-flag is-soon';
+            d.flagEl.textContent = '5分以内';
+          } else {
+            d.flagEl.hidden = true;
+          }
+        } else {
+          var tm = new Date(svc.getFullYear(), svc.getMonth(), svc.getDate() + 1);
+          var tl = window.__ttSubwayList(tm, d).list;
+          d.nextEl.hidden = true;
+          d.depRow.hidden = true;
+          d.afterEl.hidden = true;
+          d.box.classList.remove('is-imminent');
+          d.box.classList.remove('is-soon');
+          d._remain = Infinity;
+          d.endedEl.hidden = false;
+          d.endedEl.textContent = '運行終了／翌日始発 ' + fmtClock(tl[0]) + '発';
+        }
       });
     }
-    // 位置情報がこのスクリプトより先に取れていた場合は、その座標で並び替える
-    if (window.__lastFix) window.__sortRailByDistance(window.__lastFix.lat, window.__lastFix.lon);
+    // 横断ページャー：駅・停留所は距離順のまま固定し、同一駅の中だけ発車が
+    // 近い順に並べて2行ずつ8秒送りする。詳細を開いている間は送りも並び替えも
+    // 止める（開いた行が消えない）。距離順を発車残り時間で上書きしない。
+    function unifiedPage(){
+      if (!stationCountEl || !unifiedRefs.length) return;
+      if (!stationCountEl.children.length) return; // 位置の再取得中など、カードを空にしている間
+      var expanded = unifiedRefs.some(function(d){ return d.box && d.box.classList.contains('expanded'); });
+      if (expanded) { if (window.__fitHudRows) window.__fitHudRows(); return; }
+      var sorted = unifiedRefs.slice().sort(function(a, b){
+        if (a._rank !== b._rank) return a._rank - b._rank;
+        var ra = (typeof a._remain === 'number') ? a._remain : Infinity;
+        var rb = (typeof b._remain === 'number') ? b._remain : Infinity;
+        if (ra !== rb) return ra < rb ? -1 : 1;
+        return a._dirIdx - b._dirIdx;
+      });
+      var SIZE = 2;
+      var pages = Math.max(1, Math.ceil(sorted.length / SIZE));
+      unifiedState.tick++;
+      if (unifiedState.tick % 8 === 0) unifiedState.page++;
+      if (unifiedState.page >= pages) unifiedState.page = 0;
+      var start = unifiedState.page * SIZE;
+      sorted.forEach(function(d, i){
+        d.box.style.display = (i >= start && i < start + SIZE) ? '' : 'none';
+        stationCountEl.appendChild(d.box);
+      });
+      var foot = document.getElementById('subHudFoot');
+      var pageEl = document.getElementById('subHudPage');
+      if (foot) foot.hidden = pages <= 1;
+      if (pageEl) pageEl.textContent = pages > 1 ? (unifiedState.page + 1) + '/' + pages : '';
+      if (window.__fitHudRows) window.__fitHudRows();
+    }
+    // 位置が取れた瞬間に横断最寄り順へ切り替える（ページは必ず先頭＝全体の最寄り）
+    window.__ttUnifiedApply = function(lat, lon){
+      lat = Number(lat); lon = Number(lon);
+      if (!isFinite(lat) || !isFinite(lon) || !stationCountEl) return;
+      var ordered = orderEntries(lat, lon);
+      if (!ordered.length) return;
+      ttMode = 'unified';
+      cdRefs = [];
+      subRefsU = [];
+      unifiedRefs = [];
+      host.textContent = '';
+      if (railGroup) railGroup.hidden = true;
+      stationCountEl.textContent = '';
+      var dirIdx = 0;
+      ordered.forEach(function(entry, rank){
+        if (entry.kind === 'subway') {
+          entry.subway.lines.forEach(function(line){
+            line.dirs.forEach(function(dir){
+              var ref = buildSubwayBlock(line, dir);
+              ref._rank = rank; ref._dirIdx = dirIdx++;
+              markUnified(ref.box, entry, rank, ref._dirIdx);
+              unifiedRefs.push(ref);
+              stationCountEl.appendChild(ref.box);
+            });
+          });
+        } else {
+          entry.blocks.forEach(function(it){
+            if (!it.tt) return;
+            var box = buildCountdownBlock(it);
+            var ref = cdRefs[cdRefs.length - 1];
+            ref._rank = rank; ref._dirIdx = dirIdx++;
+            markUnified(box, entry, rank, ref._dirIdx);
+            unifiedRefs.push(ref);
+            stationCountEl.appendChild(box);
+          });
+        }
+      });
+      if (stationMainEl) stationMainEl.textContent = ordered[0].name;
+      if (stationSubEl) stationSubEl.textContent =
+        '現在地から近い順 ・ 最寄り ' + fmtDist(ordered[0].dist) + ' ・ 全' + ordered.length + 'か所';
+      if (stationLinksEl) stationLinksEl.textContent =
+        '時刻表データ出典：名古屋市交通局 公式サイト地下鉄時刻表（2026年12月20日取得）／東山線 2025年3月29日改正・名城線・名港線 2025年9月29日改正ほか／年末年始・大晦日終夜対応';
+      if (note) note.textContent = '現在地から近い順に表示中（最寄りは ' + ordered[0].name + '）';
+      unifiedState.page = 0;
+      unifiedState.tick = 0;
+      updateCountdowns();
+    };
+    // 位置情報が取れないときは従来表示に戻す
+    window.__ttUnifiedReset = function(){ renderLegacy(); };
+    window.__sortRailByDistance = window.__ttUnifiedApply; // 旧フック名の互換
+    window.__resetRailOrder = window.__ttUnifiedReset;
+    renderLegacy();
+    // 位置情報がこのスクリプトより先に取れていた場合（APKブリッジの即時読み等）は、
+    // その座標で横断最寄り順に切り替える
+    if (window.__lastFix) window.__ttUnifiedApply(window.__lastFix.lat, window.__lastFix.lon);
   })();
 </script>
 <script>
