@@ -1032,6 +1032,99 @@
     .tt-station{font-size:.88rem}
   }
 </style>
+<style>
+  /* ===== 重複統合＋グラフィカル化（2026-12-22）=====
+     新しい図はすべて既存の単一ソース（.scard-amt / .scard-meta / #compareBlock /
+     月別表 / 経費カード / 先月比較表）からJSで自動生成する。毎朝の更新は
+     従来どおり数値だけ差し替えれば図も追随する（図側に数字を手書きしない） */
+  /* 前日売上は店舗カードに一本化（バナーは営業状況だけ） */
+  .live-banner .live-sales{display:none}
+  /* 合計ストリップ：進捗バー（達成率と重複）を売上シェア積み上げバーに置換 */
+  .bt-share{flex:1 1 240px;min-width:210px;display:flex;height:1.55rem;border:2px solid var(--frame);background:var(--bar-bg);overflow:hidden}
+  .bt-share i{display:flex;align-items:center;justify-content:center;min-width:0;overflow:hidden;white-space:nowrap;
+    font-style:normal;font-weight:800;font-size:.8rem;color:#06121c;font-variant-numeric:tabular-nums;
+    background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.18) 0 2px,transparent 2px 12px)}
+  .bt-share i[data-store="gs"]{background-color:var(--gs)} .bt-share i[data-store="ps"]{background-color:var(--ps)}
+  .bt-share i[data-store="vs"]{background-color:var(--vs)} .bt-share i[data-store="solace"]{background-color:var(--solace)}
+  /* 前年比の増減ミニバー（対数スケール：+5,144%でも崩れない） */
+  .delta-bar{display:inline-block;width:56px;height:9px;margin-left:9px;vertical-align:1px;border:1.5px solid var(--frame-in);background:var(--bar-bg)}
+  .delta-bar i{display:block;height:100%;background:var(--good)}
+  .delta-bar.down i{background:var(--bad)}
+  /* 店舗カード：目標進捗の細バー（.scard-meta の「目標◯◯の◯%」から自動生成。
+     目標未設定で率が無ければバー自体を出さない） */
+  .scard-target{height:7px;margin-top:6px;border:1.5px solid var(--frame-in);background:var(--bar-bg)}
+  .scard-target i{display:block;height:100%;background:var(--sc)}
+  /* 前月比・前年比カード：増減バー（対数スケール） */
+  .cmp-bar{grid-column:2/-1;height:8px;border:1.5px solid var(--frame-in);background:var(--bar-bg);margin-top:2px}
+  .cmp-total .cmp-bar{flex:1 1 100%}
+  .cmp-bar i{display:block;height:100%;background:var(--good)}
+  .cmp-bar.down i{background:var(--bad)}
+  /* 月別売上：合計セル内の店舗シェア積み上げバー＋凡例 */
+  .m-legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0 2px 10px;font-size:.92rem;font-weight:800}
+  .m-legend .sw{display:inline-block;width:16px;height:16px;margin-right:6px;vertical-align:-2px;border:1.5px solid var(--frame-in)}
+  .m-share{display:flex;height:11px;margin-top:5px;border:1.5px solid var(--frame-in);background:var(--bar-bg);overflow:hidden;min-width:110px}
+  .m-share i{display:block;height:100%}
+  .m-share i[data-store="gs"]{background:var(--gs)} .m-share i[data-store="ps"]{background:var(--ps)}
+  .m-share i[data-store="vs"]{background:var(--vs)} .m-share i[data-store="solace"]{background:var(--solace)}
+  /* 経費：経費率ゲージ＋内訳構成バー（内訳リストから自動生成） */
+  .exp-gauge{margin-top:10px}
+  .exp-gauge .eg-label{display:flex;justify-content:space-between;font-size:.88rem;font-weight:800;color:var(--muted)}
+  .exp-gauge .eg-track{height:11px;margin-top:3px;border:1.5px solid var(--frame-in);background:var(--bar-bg)}
+  .exp-gauge .eg-track i{display:block;height:100%;background:var(--warn)}
+  .exp-comp{display:flex;height:16px;margin-top:12px;border:2px solid var(--frame-in);background:var(--bar-bg);overflow:hidden}
+  .exp-comp i{display:block;height:100%;min-width:0}
+  .exp-comp-cap{font-size:.82rem;color:var(--muted);font-weight:700;margin-top:4px}
+  .exp-nodata .exp-comp{background:repeating-linear-gradient(45deg,rgba(53,224,208,.25) 0 6px,transparent 6px 12px)}
+  /* 売上タブ冒頭：他所に無い事実（会計数・客単価・経過日数）だけのチップ列 */
+  .sales-facts{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+  #panel-sales .sales-facts{grid-column:1/-1}
+  .sales-facts .sf{border:2px solid var(--line);background:var(--surface);padding:7px 12px;font-size:.95rem;font-weight:700;font-variant-numeric:tabular-nums}
+  .sales-facts .sf b{margin-right:8px}
+  .sales-facts .sf[data-store="gs"] b{color:var(--gs)} .sales-facts .sf[data-store="ps"] b{color:var(--ps)}
+  .sales-facts .sf[data-store="vs"] b{color:var(--vs)} .sales-facts .sf[data-store="solace"] b{color:var(--solace)}
+  /* 着地予測：店舗別バー（先月比較表の着地予測から自動生成。縦線＝目標100%） */
+  .fc-bars{margin-top:14px;display:grid;gap:9px}
+  .fc-row{display:grid;grid-template-columns:6.6em minmax(0,1fr) auto;gap:6px 14px;align-items:center;font-variant-numeric:tabular-nums}
+  .fc-row .fc-name{font-weight:800;white-space:nowrap}
+  .fc-track{position:relative;height:18px;border:2px solid var(--frame-in);background:var(--bar-bg)}
+  .fc-track i{display:block;height:100%}
+  .fc-track i[data-store="gs"]{background:var(--gs)} .fc-track i[data-store="ps"]{background:var(--ps)}
+  .fc-track i[data-store="vs"]{background:var(--vs)}
+  .fc-track i[data-store="solace"]{background:repeating-linear-gradient(45deg,var(--solace) 0 5px,#14655e 5px 10px)}
+  .fc-track::after{content:"";position:absolute;top:-4px;bottom:-4px;left:76.9%;width:3px;background:#ffffff}
+  .fc-row .fc-val{font-weight:800;white-space:nowrap;font-family:"Courier New",ui-monospace,Menlo,Consolas,monospace}
+  .fc-cap{font-size:.85rem;color:var(--muted);font-weight:700;margin-top:2px}
+  /* 月間ノーゲスト：チップ表示 */
+  .noguest-strip{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;font-size:.95rem;font-weight:700}
+  .noguest-strip .ng-title{font-weight:800;color:var(--accent)}
+  .noguest-strip .ng{border:2px solid var(--line);background:var(--surface);padding:5px 11px;font-variant-numeric:tabular-nums}
+  .noguest-strip .ng.has{border-color:var(--warn);color:var(--warn)}
+  .noguest-strip .ng-prev{color:var(--muted);font-size:.88rem}
+  @media (min-width:980px) and (orientation:landscape){
+    /* 1440x900・軍曹モードでスクロールなしを維持：ストリップは1行固定、
+       追加したバーぶんは日別棒・リング・余白で相殺する（文字は縮めない） */
+    .board{gap:.3rem}
+    .board-total{flex-wrap:nowrap;width:100%}
+    .bt-label{white-space:nowrap}
+    .bt-sub{white-space:nowrap;font-size:.9rem}
+    .bt-yoy{white-space:nowrap}
+    .bt-yoy .delta-bar{width:34px}
+    .bt-share{flex:1 1 170px;min-width:160px;height:1.5rem}
+    .scard{padding:.5rem .8rem .45rem}
+    .scard-ring svg{width:2.8rem;height:2.8rem}
+    .scard-spark{height:1.9rem}
+    .scard-upd{font-size:.74rem;letter-spacing:-.02em;white-space:nowrap;overflow:hidden}
+    .hero .dev-card{padding:.45rem .85rem .4rem}
+    .station-card .tt-dir.tt-unified{padding:.34rem .6rem .4rem;margin-top:.32rem}
+    .sum-card{padding:.45rem .85rem .4rem}
+    .sum-sched .next-event{margin-top:5px;padding:5px 12px}
+  }
+  @media (max-width:640px){
+    .bt-share{flex-basis:100%}
+    .fc-row{grid-template-columns:4.4em minmax(0,1fr); }
+    .fc-row .fc-val{grid-column:2}
+  }
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -1133,12 +1226,12 @@
       </article>
       <article class="scard" data-store="vs">
       <div class="scard-head"><span class="scard-chip">VS</span><span class="scard-name">VS VSサルーン</span></div>
-      <div class="scard-total"><span class="scard-amt">¥455,800</span><span class="scard-amt-note">今月累計</span></div>
+      <div class="scard-total"><span class="scard-amt">¥455,800</span><span class="scard-amt-note">今月累計・ノーゲスト1日（12/17）</span></div>
       <p class="scard-prev"></p>
       <p class="scard-yoy"></p>
       <div class="scard-mid"><div class="scard-ring"><svg viewBox="0 0 120 120" role="img" aria-label="昨日までのペース達成率 69.3%（総営業日26日基準・精算済み）"><circle class="ring-track" cx="60" cy="60" r="52"></circle><circle class="ring-arc" cx="60" cy="60" r="52" stroke-dasharray="226.4 326.7" transform="rotate(-90 60 60)"></circle><text class="ring-num" x="60" y="69">69.3%</text></svg><div class="scard-ring-label">昨日まで</div></div><div class="scard-spark" role="img" aria-label="12月1日から21日の日別売上。最大は12月4日の97,200円、12月9日・16日は定休日、12月17日はノーゲストで売上0円、12月21日は7,500円"><span class="slot"><i class="" style="height:4.6%"></i></span><span class="slot"><i class="" style="height:10.8%"></i></span><span class="slot"><i class="" style="height:36.5%"></i></span><span class="slot"><i class="" style="height:100.0%"></i></span><span class="slot"><i class="" style="height:22.1%"></i></span><span class="slot"><i class="" style="height:8.2%"></i></span><span class="slot"><i class="" style="height:25.7%"></i></span><span class="slot"><i class="" style="height:18.0%"></i></span><span class="slot"><i class="zero" style="height:3px"></i></span><span class="slot"><i class="" style="height:10.3%"></i></span><span class="slot"><i class="" style="height:28.3%"></i></span><span class="slot"><i class="" style="height:36.8%"></i></span><span class="slot"><i class="" style="height:9.3%"></i></span><span class="slot"><i class="" style="height:7.0%"></i></span><span class="slot"><i class="" style="height:16.5%"></i></span><span class="slot"><i class="zero" style="height:3px"></i></span><span class="slot" title="12/17 ノーゲスト"><i class="zero" style="height:3px"></i></span><span class="slot"><i class="" style="height:87.4%"></i></span><span class="slot"><i class="" style="height:23.7%"></i></span><span class="slot"><i class="" style="height:15.9%"></i></span><span class="slot last"><i class="" style="height:7.7%"></i></span></div></div>
       <p class="scard-meta">原価 <span class="sc-hl">13.8%</span> ・ 目標90万の50.6% ・ 人件 8.8%</p>
-      <p class="scard-upd">更新 12/22朝</p>
+      <p class="scard-upd">更新12/22朝・着地26日¥623,726／28日¥671,705（基準未決定）</p>
       </article>
       <article class="scard" data-store="ps">
       <div class="scard-head"><span class="scard-chip">PS</span><span class="scard-name">PS ポケットサルーン</span></div>
@@ -1214,14 +1307,14 @@
 
   <div class="tab-panel" id="panel-sales">
   <h2>今月（12月）の売上 <span class="en">DASHBOARD</span></h2>
-  <p class="section-note">12/21（月）時点 ・ 前日売上は3店舗合計 ¥90,100（GS ¥82,600・8会計14名／VS ¥7,500・2会計2名／PSは月曜定休。全店精算済み） ・ GS ¥1,182,950（134会計・237人・客単価 ¥4,991・経過21/31日）／VS ¥455,800（79会計・98人・客単価 ¥4,651・経過19日）／PS ¥839,100（128会計・159人・客単価 ¥5,277・経過15/23日）／SoLaCeは12/20までの参考値 ¥708,100（186会計・232人・客単価 ¥3,052・営業14/23日、12/20は ¥90,200・26会計32名。12/21分は未反映）・合計外</p>
+  <div class="sales-facts" aria-label="店舗別の会計数・客単価・経過日数（12/21時点、全店精算済み）"><span class="sf" data-store="gs"><b>GS</b>134会計・客単価 ¥4,991・経過21/31日</span><span class="sf" data-store="ps"><b>PS</b>128会計・客単価 ¥5,277・経過15/23日</span><span class="sf" data-store="vs"><b>VS</b>79会計・客単価 ¥4,651・経過19日</span><span class="sf" data-store="solace"><b>SoLaCe</b>参考・12/20まで 186会計・客単価 ¥3,052・営業14/23日（12/20は ¥90,200・26会計32名／12/21未反映・合計外）</span></div>
 
   <section class="dash-total" aria-label="3店舗合計">
     <div class="dash-total-label">3店舗合計 ・ 今月累計（12/21時点）</div>
     <div class="dash-total-num">¥2,477,850</div>
     <div class="dash-total-sub">目標 <strong>¥4,100,000</strong> ／ 達成率 <strong>60.4%</strong> ／ 客数 <strong>494人</strong> ／ 客単価 <strong>¥5,016</strong></div>
     <div class="bar"><i style="width:60.4%"></i></div>
-    <div class="bar-meta"><span>進捗 60.4%</span><span>目標まで あと ¥1,622,150</span></div>
+    <div class="bar-meta"><span>目標まで あと ¥1,622,150</span></div>
     <div class="pace-line"><span class="pl-k">必要ペース（12月21日基準・3店舗分、VSは26日基準）</span> <span class="pl-v">¥185,275/日</span></div>
   </section>
 
@@ -1230,14 +1323,15 @@
     <div class="forecast-head"><span class="forecast-title">月末着地予測（12月）</span><span style="color:var(--muted);font-size:.92rem">累計 ÷ 経過営業日 × 全営業日で計算（12/21時点・全店精算済み）</span></div>
     <div style="display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;margin-top:6px"><span class="forecast-total">¥3,656,606</span><span>目標 ¥4,100,000 に対して <strong>89.2%</strong> ／ 不足 <strong>¥443,394</strong></span><span style="color:var(--muted);font-weight:800">VSは26日基準</span></div>
     <div class="bar" style="margin-top:10px"><i style="width:89.2%;background:var(--warn)"></i></div>
-    <p style="margin:10px 0 0;color:var(--muted);font-size:.9rem">店舗別の着地予測は先月比較タブに表示しています。着地合計は GS ¥1,746,260（79.4%）＋VS ¥623,726（69.3%・26日基準）＋PS ¥1,286,620（128.7%）。目標まで1日あたりの必要ペース（12/21時点）は GS ¥101,705/日（残10日）・VS ¥63,457/日（26日基準・残7日）・PS ¥20,113/日（残8日）。VSは12/19 ¥23,000・12/20 ¥15,500・12/21 ¥7,500 とも精算済み確定で、12/17はノーゲスト確定です。営業日数基準が未決定のため、VSの着地は26日基準 ¥623,726（69.3%）／28日基準 ¥671,705（74.6%）。SoLaCeは12/20までの参考値（着地見込み ¥1,163,307・105.8%、12/21分未反映）のため合計に含みません。</p>
+    <div class="fc-bars" id="forecastBars" aria-label="店舗別の着地予測（目標に対する割合）"></div>
+    <p style="margin:10px 0 0;color:var(--muted);font-size:.9rem">目標まで1日あたりの必要ペース（12/21時点）：GS ¥101,705/日（残10日）・VS ¥63,457/日（26日基準・残7日）・PS ¥20,113/日（残8日）。VSの営業日数基準は未決定のため着地は26日基準 ¥623,726（69.3%）／28日基準 ¥671,705（74.6%）を併記し、合計・バーは26日基準です（12/19〜21とも精算済み確定、12/17はノーゲスト確定）。SoLaCeは12/20までの参考値で合計に含みません。店舗別の着地金額は先月比較タブの表が詳細です。</p>
   </section>
 
   <section class="ai-card" aria-label="経営状況の要約">
     <div class="ai-title">経営状況の要約</div>
-    <p class="ai-body" id="aiSummary">12/21時点で3店舗合計 ¥2,477,850（目標60.4%、全店精算済み）。PSは目標83.9%で着地128.7%ペースと先行しています。GSは12/21 ¥82,600 と月曜としては強い日でしたが、着地79.4%で目標には残10日・1日 ¥101,705 が必要です。VSは着地69.3%（26日基準）で苦しい状況です。SoLaCeは12/20まで ¥708,100・着地105.8%の参考値（合計外、12/21分未反映）です。</p>
+    <p class="ai-body" id="aiSummary">PSが着地ペースで先行し、GSは月曜として強い前日でしたが目標には残り10日で一段の上積みが必要です。VSは着地ペースが最も苦しく、営業日数基準の決定と日次の底上げが焦点です。SoLaCeは参考値ながら目標ペースを上回っています。</p>
   </section>
-  <p class="foot-note">月間ノーゲスト日（休業日は数えていません）：12月 GS 0日／PS 0日／VS 1日（12/17）／SoLaCe 12/20まで0日。11月 GS 1日（11/29）／PS 0日／VS 2日（11/15・11/23）／SoLaCe 3日（11/4・11/9・11/16）。</p>
+  <div class="noguest-strip" aria-label="月間ノーゲスト日（休業日は数えていません）"><span class="ng-title">月間ノーゲスト（12月）</span><span class="ng">GS 0日</span><span class="ng">PS 0日</span><span class="ng has">VS 1日（12/17）</span><span class="ng">SoLaCe 12/20まで0日</span><span class="ng-prev">11月：GS 1日（11/29）／PS 0日／VS 2日（11/15・11/23）／SoLaCe 3日（11/4・11/9・11/16）・休業日は数えていません</span></div>
 
   </div>
 
@@ -1261,7 +1355,7 @@
   </div>
   </div>
   <p class="foot-note">損益ライン GS ¥1,650,000 ／ PS ¥800,000 ／ VS ¥560,000 ／ SoLaCe ¥750,000（試算）</p>
-  <p class="foot-note">VSの営業日数基準は未決定のため、着地は26日基準 ¥623,726（69.3%）／28日基準 ¥671,705（74.6%）。表と合計は26日基準で表示しています。12/19 ¥23,000・12/20 ¥15,500・12/21 ¥7,500 とも精算済み確定で、12/17はノーゲスト確定です。</p>
+  <p class="foot-note">VSの着地は表・合計とも26日基準です。28日基準との併記は売上タブの着地予測（とVSカード）に集約しています。</p>
 
   <!-- 前月比・前年比（単一ソース）。毎朝の更新ではこの #compareBlock の数字だけを差し替える。
        ボードの店舗カード前年比（.scard-yoy）と合計ストリップ（.bt-yoy）は #cmpYoy の
@@ -1388,14 +1482,20 @@
         <div class="erow"><dt>内訳：交通費</dt><dd>¥1,200</dd></div>
       </dl>
     </div>
+    <div class="exp exp-nodata">
+      <h3><span class="store-badge badge-solace">SoLaCe</span> SoLaCe ソラス</h3>
+      <div class="total">経費 未取得</div>
+      <div class="exp-comp" aria-hidden="true"></div>
+      <p class="exp-comp-cap">12月は参考値・正式合計外のため経費も未取得です（ゼロ・休業ではありません）。1月から4店舗正式合計に入ります。</p>
+    </div>
   </section>
-  <p class="foot-note">仕入れ原価 ¥321,878（原価率 GS 9.5%・PS 17.5%・VS 13.8%、3店舗計 13.0%）・人件費 ¥476,150（人件費率 19.2%）。経費はGS/PS/VSの3店舗範囲で、GSは銀行側別枠 ¥102,011（12/19明細時点）を含む合算です。SoLaCeの経費は未取得のため載せていません。</p>
+  <p class="foot-note">仕入れ原価合計 ¥321,878・人件費合計 ¥476,150（人件費率 19.2%）。経費はGS/PS/VSの3店舗範囲で、GSは銀行側別枠 ¥102,011（12/19明細時点）を含む合算です。</p>
 
   </div>
 
   <div class="tab-panel" id="panel-monthly">
   <h2>2026年 月別売上 <span class="en">MONTHLY 2026</span></h2>
-  <p class="section-note">1〜11月は確定値。12月は途中経過。</p>
+  <p class="section-note">1〜11月は確定値。12月は途中経過。合計セルの棒は店舗別シェア（12月は正式3店舗のみ、SoLaCe参考は除く）です。</p>
   <div class="card-section" style="padding:0;overflow:hidden">
   <div class="table-wrap">
     <table class="monthly-table">
@@ -3612,6 +3712,212 @@
       if (!hg.children.length) hg.appendChild(el('span', 'sum-empty', '記録なし'));
       sumHealth.appendChild(hg);
     }
+  })();
+</script>
+<script>
+  // ===== 重複統合＋グラフィカル化の自動生成（2026-12-22）=====
+  // 図はすべて既存の単一ソースから生成する。毎朝の更新（cron手順7）は
+  // 従来どおり .scard-amt / .scard-meta / .dash-total / #compareBlock /
+  // 先月比較表 / 月別表 / 経費カードの数値を差し替えるだけでよい。
+  // 参考値・合計外の店舗（.scard-amt-note に「参考」「合計外」）はシェアから外す。
+  // 1月以降 SoLaCe が正式化し注記が消えれば自動でシェアに入る。
+  (function(){
+    function num(t){ var m = String(t||'').replace(/,/g,'').match(/-?\d+(\.\d+)?/); return m ? parseFloat(m[0]) : null; }
+    function yen(t){ var m = String(t||'').replace(/,/g,'').match(/¥\s*(-?\d+)/); return m ? parseInt(m[1],10) : null; }
+    function pct(t){ var m = String(t||'').match(/([+\-−]?\d[\d,]*\.?\d*)\s*%/); return m ? parseFloat(m[1].replace(/,/g,'').replace('−','-')) : null; }
+    function el(tag, cls){ var e=document.createElement(tag); if(cls) e.className=cls; return e; }
+    // 増減バーの対数スケール（+5,144% でも 100% で止まり、+10% でも見える）
+    function deltaScale(v){ return Math.min(100, Math.log10(1+Math.abs(v)) / Math.log10(1+5000) * 100); }
+    function deltaBar(v){
+      var bar = el('span','delta-bar' + (v < 0 ? ' down' : ''));
+      var i = el('i'); i.style.width = deltaScale(v).toFixed(1) + '%';
+      bar.appendChild(i); bar.setAttribute('aria-hidden','true');
+      return bar;
+    }
+
+    /* 1) 合計ストリップ：達成率バー（%表示と重複）→ 売上シェア積み上げバー */
+    var strip = document.getElementById('boardTotal');
+    if (strip) {
+      var parts = [], totalAmt = 0;
+      document.querySelectorAll('.scard').forEach(function(card){
+        var note = card.querySelector('.scard-amt-note');
+        if (note && /参考|合計外/.test(note.textContent)) return;
+        var amt = yen(card.querySelector('.scard-amt') && card.querySelector('.scard-amt').textContent);
+        if (amt == null || amt <= 0) return;
+        parts.push({ store: card.getAttribute('data-store'), amt: amt });
+        totalAmt += amt;
+      });
+      if (parts.length && totalAmt > 0) {
+        var share = el('span','bt-share');
+        share.setAttribute('role','img');
+        share.setAttribute('aria-label','正式店舗の売上シェア ' + parts.map(function(p){
+          return p.store.toUpperCase() + ' ' + (p.amt/totalAmt*100).toFixed(1) + '%';
+        }).join('、'));
+        parts.forEach(function(p){
+          var seg = el('i'); seg.setAttribute('data-store', p.store);
+          seg.style.width = (p.amt/totalAmt*100).toFixed(2) + '%';
+          seg.textContent = p.store.toUpperCase() + ' ' + (p.amt/totalAmt*100).toFixed(1) + '%';
+          seg.title = p.store.toUpperCase() + ' ¥' + p.amt.toLocaleString('ja-JP');
+          share.appendChild(seg);
+        });
+        var oldBar = strip.querySelector('.bt-bar');
+        if (oldBar) strip.replaceChild(share, oldBar); else strip.appendChild(share);
+      }
+    }
+
+    /* 2) 店舗カード：前年比の増減ミニバー＋目標進捗バー */
+    document.querySelectorAll('.scard-yoy, .bt-yoy').forEach(function(slot){
+      var v = pct(slot.textContent);
+      if (v != null) slot.appendChild(deltaBar(v));
+    });
+    document.querySelectorAll('.scard').forEach(function(card){
+      var meta = card.querySelector('.scard-meta');
+      if (!meta) return;
+      var m = meta.textContent.match(/の\s*([\d.]+)\s*%/);
+      if (!m) return; // 目標未設定（率なし）ならバーも出さない
+      var bar = el('div','scard-target');
+      bar.setAttribute('role','img');
+      bar.setAttribute('aria-label','目標進捗 ' + m[1] + '%');
+      var i = el('i'); i.style.width = Math.min(100, parseFloat(m[1])) + '%';
+      bar.appendChild(i);
+      meta.parentNode.insertBefore(bar, meta.nextSibling);
+    });
+
+    /* 3) 前月比・前年比カード：各行に増減バー（比較不可・前年なしはバーなし） */
+    document.querySelectorAll('#compareBlock .cmp-row, #compareBlock .cmp-total').forEach(function(row){
+      var d = row.querySelector('.cmp-delta');
+      var v = d ? pct(d.textContent) : null;
+      if (v == null) return;
+      var bar = el('div','cmp-bar' + (v < 0 ? ' down' : ''));
+      bar.setAttribute('aria-hidden','true');
+      var i = el('i'); i.style.width = deltaScale(v).toFixed(1) + '%';
+      bar.appendChild(i);
+      row.appendChild(bar);
+    });
+
+    /* 4) 着地予測：店舗別バー（先月比較表の着地予測セルが単一ソース） */
+    var fc = document.getElementById('forecastBars');
+    if (fc) {
+      var rows = document.querySelectorAll('#panel-overview table tbody tr');
+      var made = 0;
+      rows.forEach(function(tr){
+        var cells = tr.querySelectorAll('td');
+        if (cells.length < 8) return;
+        var name = cells[0].textContent.replace(/\s+/g,' ').trim();
+        var code = (name.match(/^(GS|PS|VS|SoLaCe)/) || [])[1];
+        if (!code) return;
+        var landing = cells[7].textContent.replace(/\s+/g,' ').trim();
+        var v = pct(landing);
+        if (v == null) return;
+        var row = el('div','fc-row');
+        var nm = el('span','fc-name'); nm.textContent = code + (/参考/.test(name) ? '（参考）' : '');
+        var track = el('span','fc-track');
+        var i = el('i'); i.setAttribute('data-store', code.toLowerCase());
+        i.style.width = Math.min(100, v/130*100).toFixed(1) + '%';
+        track.appendChild(i);
+        var val = el('span','fc-val'); val.textContent = landing;
+        row.appendChild(nm); row.appendChild(track); row.appendChild(val);
+        fc.appendChild(row); made++;
+      });
+      if (made) {
+        var cap = el('div','fc-cap');
+        cap.textContent = '棒＝着地予測の目標比（白線＝目標100%、目盛り上限130%）。金額の詳細は先月比較タブ。';
+        fc.appendChild(cap);
+      }
+    }
+
+    /* 5) 月別売上：合計セルに店舗シェア積み上げバー＋凡例 */
+    var monthly = document.querySelector('.monthly-table');
+    if (monthly) {
+      var stores = ['gs','ps','vs','solace'];
+      var labels = { gs:'GS', ps:'PS', vs:'VS', solace:'SoLaCe' };
+      var legend = el('div','m-legend');
+      stores.forEach(function(st){
+        var s = el('span');
+        var sw = el('span','sw');
+        sw.style.background = 'var(--' + st + ')';
+        s.appendChild(sw); s.appendChild(document.createTextNode(labels[st]));
+        legend.appendChild(s);
+      });
+      var wrap = monthly.closest('.card-section') || monthly.parentNode;
+      wrap.parentNode.insertBefore(legend, wrap);
+      monthly.querySelectorAll('tbody tr').forEach(function(tr){
+        var cells = tr.querySelectorAll('td');
+        if (cells.length < 6) return;
+        var partial = tr.classList.contains('partial');
+        var vals = [], sum = 0;
+        stores.forEach(function(st, idx){
+          if (partial && st === 'solace') return; // 12月合計は正式3店舗のみ
+          var a = yen(cells[idx+1].textContent);
+          if (a == null || a <= 0) return;
+          vals.push({ store: st, amt: a }); sum += a;
+        });
+        if (!vals.length || sum <= 0) return;
+        var bar = el('span','m-share');
+        bar.setAttribute('role','img');
+        bar.setAttribute('aria-label','店舗シェア ' + vals.map(function(p){
+          return labels[p.store] + ' ' + (p.amt/sum*100).toFixed(1) + '%';
+        }).join('、'));
+        vals.forEach(function(p){
+          var seg = el('i'); seg.setAttribute('data-store', p.store);
+          seg.style.width = (p.amt/sum*100).toFixed(2) + '%';
+          seg.title = labels[p.store] + ' ¥' + p.amt.toLocaleString('ja-JP') + '（' + (p.amt/sum*100).toFixed(1) + '%）';
+          bar.appendChild(seg);
+        });
+        cells[5].appendChild(bar);
+      });
+    }
+
+    /* 6) 経費カード：経費率ゲージ＋内訳構成バー（内訳リストが単一ソース） */
+    var palette = ['#2ee66b','#4da3ff','#ff9f1c','#35e0d0','#ffd94d','#ff5a4d','#b9cbdd','#8a7dff','#7fe0c3','#f2b183'];
+    document.querySelectorAll('.exp:not(.exp-nodata)').forEach(function(card){
+      var totalEl = card.querySelector('.total');
+      var totalAmt = totalEl ? yen(totalEl.textContent) : null;
+      var items = [], rate = null;
+      card.querySelectorAll('.erow').forEach(function(r){
+        var dt = r.querySelector('dt'), dd = r.querySelector('dd');
+        if (!dt || !dd) return;
+        var k = dt.textContent.trim();
+        if (k === '経費率') rate = pct(dd.textContent);
+        if (k.indexOf('内訳：') === 0) {
+          var a = yen(dd.textContent.replace('−','-'));
+          if (a != null && a > 0) items.push({ name: k.slice(3), amt: a });
+        }
+      });
+      var anchor = totalEl;
+      if (rate != null && anchor) {
+        var gauge = el('div','exp-gauge');
+        var lab = el('div','eg-label');
+        lab.innerHTML = '<span>経費率（対売上）</span><span>' + rate.toFixed(1) + '%</span>';
+        var track = el('div','eg-track');
+        var gi = el('i'); gi.style.width = Math.min(100, rate) + '%';
+        track.appendChild(gi);
+        gauge.appendChild(lab); gauge.appendChild(track);
+        anchor.parentNode.insertBefore(gauge, anchor.nextSibling);
+        anchor = gauge;
+      }
+      if (items.length && totalAmt > 0 && anchor) {
+        var comp = el('div','exp-comp');
+        comp.setAttribute('role','img');
+        comp.setAttribute('aria-label','経費の内訳構成 ' + items.map(function(it){
+          return it.name + ' ' + (it.amt/totalAmt*100).toFixed(1) + '%';
+        }).join('、'));
+        items.forEach(function(it, idx){
+          var seg = el('i');
+          seg.style.width = (it.amt/totalAmt*100).toFixed(2) + '%';
+          seg.style.background = palette[idx % palette.length];
+          seg.title = it.name + ' ¥' + it.amt.toLocaleString('ja-JP') + '（' + (it.amt/totalAmt*100).toFixed(1) + '%）';
+          comp.appendChild(seg);
+        });
+        var cap = el('p','exp-comp-cap');
+        var top = items.slice().sort(function(a,b){ return b.amt-a.amt; }).slice(0,2);
+        cap.textContent = '内訳構成：' + top.map(function(it){
+          return it.name + ' ' + (it.amt/totalAmt*100).toFixed(1) + '%';
+        }).join(' ・ ') + ' ほか（詳細は下の内訳）';
+        anchor.parentNode.insertBefore(comp, anchor.nextSibling);
+        comp.parentNode.insertBefore(cap, comp.nextSibling);
+      }
+    });
   })();
 </script>
 </body>
