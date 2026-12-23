@@ -1124,13 +1124,49 @@
     .fc-row{grid-template-columns:4.4em minmax(0,1fr); }
     .fc-row .fc-val{grid-column:2}
   }
+
+  /* ===== 今日の予定は時計の下の空きスペースへ =====
+     時計カードは上段（時刻・日付／バッテリー）の下が大きく空いているので、
+     そこへ予定を入れる。.clock-box を display:contents にして、ラベル・時刻・
+     日付は左列、バッテリーは右列のまま、予定だけその下でカード全幅の行に置く。
+     日付に詰め込まず、余白を取って空きスペースに置く。
+     下段の予定カードは「次の予定」ボタンだけになり、カードいっぱいに広がる */
+  .clock-box{display:contents}
+  .clock-grid{row-gap:0}
+  .clock-box>.dev-label{grid-column:1;grid-row:1}
+  .clock-box>.dev-clock{grid-column:1;grid-row:2}
+  .clock-box>#clockDate{grid-column:1;grid-row:3}
+  .clock-box>.today-schedule{grid-column:1/-1;grid-row:4;margin-top:16px;padding-top:11px}
+  .batt-box{grid-column:2;grid-row:1/4}
+  .today-schedule-label{font-size:.95rem;margin-bottom:3px}
+  .today-schedule-list li{flex-wrap:nowrap;padding:3px 0;gap:4px 12px}
+  .today-schedule-time{flex:none;font-size:1.02rem}
+  .today-schedule-title{flex:1 1 auto;min-width:0;font-size:1.02rem}
+  .today-schedule-none{font-size:1rem}
+  .today-schedule-more{font-size:.92rem;font-weight:800;color:var(--muted)}
+  .sum-sched{display:flex}
+  .sum-sched .next-event{flex:1 1 auto;margin:0;align-content:center}
+  @media (max-width:480px){
+    /* 狭い画面では時計→今日の予定→バッテリー（全幅）の順に積む */
+    .batt-box{grid-column:1/-1;grid-row:5;border-left:none;padding-left:0;
+      border-top:2px solid var(--line);padding-top:12px;margin-top:12px}
+  }
+  @media (min-width:980px) and (orientation:landscape){
+    .clock-box>.today-schedule{margin-top:.85rem;padding-top:.55rem}
+    .today-schedule-label{font-size:.9rem;margin-bottom:2px}
+    .today-schedule-list li{padding:1px 0}
+    .today-schedule-time,.today-schedule-title{font-size:.98rem;line-height:1.3}
+    .today-schedule-none{font-size:.95rem}
+    .sum-sched .next-event{margin:0}
+  }
 </style>
 </head>
 <body>
 <div class="wrap">
 
   <!-- ===== 1画面ボード（既定表示）=====
-       上段：時刻・天気・次発 ／ 中段：合計＋4店舗カード ／ 下段：出勤・予定・健康の要約。
+       上段：時刻（下の空きに今日の予定）・天気・次発 ／ 中段：合計＋4店舗カード ／
+       下段：出勤・次の予定・健康の要約。
        横画面ではスクロールなしの1画面、詳細は下のタブ。軍曹モードはこのボードだけを表示する -->
   <section class="board" id="board">
   <div class="top-meta">
@@ -1157,6 +1193,13 @@
           <div class="dev-label">現在時刻</div>
           <div class="dev-clock"><span id="clockTime">--:--</span><span class="dev-sec" id="clockSec"></span></div>
           <div class="dev-sub" id="clockDate">読み込み中…</div>
+          <!-- 今日の予定は時計の下の空きスペース（カード全幅）。
+               SCHEDULE_EVENTS から端末の今日（Asia/Tokyo）基準で描画され、
+               最大3件＋「他N件」表示 -->
+          <div class="today-schedule" aria-label="今日の予定">
+            <div class="today-schedule-label" id="todayScheduleLabel">今日の予定</div>
+            <ul class="today-schedule-list" id="todayScheduleList"></ul>
+          </div>
         </div>
         <div class="batt-box">
           <div class="dev-label">バッテリー</div>
@@ -1255,14 +1298,11 @@
   </div>
 
   <!-- 下段の要約：出勤・健康は詳細カード（#todayShifts / .health-card）から自動生成され、
-       予定は SCHEDULE_EVENTS から端末の今日基準で描画される（ここに日付や数字を手書きしない） -->
+       次の予定は SCHEDULE_EVENTS から端末の今日基準で描画される（ここに日付や数字を手書きしない）。
+       今日の予定は時計の下の空きスペースに移したので、ここは「次の予定」だけ -->
   <div class="board-bottom">
     <section class="sum-card" id="sumShifts" aria-label="今日の出勤の要約"></section>
-    <section class="sum-card sum-sched" aria-label="予定の要約">
-      <div class="today-schedule" aria-label="今日の予定">
-        <div class="today-schedule-label" id="todayScheduleLabel">今日の予定</div>
-        <ul class="today-schedule-list" id="todayScheduleList"></ul>
-      </div>
+    <section class="sum-card sum-sched" aria-label="次の予定">
       <button type="button" class="next-event" id="nextEventBar" aria-label="次の予定。タップで予定タブを開く">
         <span class="next-event-label">次の予定</span>
         <span class="next-event-main" id="nextEventMain"></span>
@@ -3344,10 +3384,15 @@
           list.innerHTML = '<li><span class="today-schedule-none sched-stale">' + esc(META.staleLabel) + '</span></li>';
         } else {
           var evs = eventsOn(today);
-          list.innerHTML = evs.length ? evs.map(function(ev){
+          /* 時計の下の空きに収めるため最大3件。省略分は件数を明示し、
+             全件は予定タブ（3日間表示）で見られる */
+          var shown = evs.slice(0, 3);
+          list.innerHTML = evs.length ? shown.map(function(ev){
             return '<li><span class="today-schedule-time">' + esc(timeRange(ev)) + '</span>' +
                    '<span class="today-schedule-title">' + esc(ev.title) + '</span></li>';
-          }).join('') : '<li><span class="today-schedule-none">今日の予定なし</span></li>';
+          }).join('') + (evs.length > shown.length
+            ? '<li class="today-schedule-more">他' + (evs.length - shown.length) + '件（予定タブで全件）</li>'
+            : '') : '<li><span class="today-schedule-none">今日の予定なし</span></li>';
         }
       }
       /* 次の予定：今日の残り（終日・進行中・これから）があればそれ、無ければ翌日以降の最初 */
