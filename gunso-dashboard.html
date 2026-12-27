@@ -676,6 +676,86 @@
     #clockDate{white-space:nowrap;font-size:.95rem}
   }
 </style>
+<style>
+  /* ===== 店舗タブ（2026-12-28）=====
+     個人用の「いま／予定」とは分離。売上・営業時間・イベントを
+     余白なく詰めた統合カードで表示する。数字はJSデータから描画。 */
+  .tab-btn{flex:1 1 90px}
+  .store-grid{display:grid;gap:8px}
+  .store-card{background:var(--surface);border:3px solid var(--frame);
+    box-shadow:inset 0 0 0 3px var(--surface),inset 0 0 0 5px var(--frame-in);
+    padding:12px 16px;min-width:0}
+  .store-card-head{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;justify-content:space-between;margin-bottom:10px}
+  .store-card-title{font-size:1.2rem;font-weight:800;margin:0}
+  .store-card-title::before{content:"▶";color:var(--accent);font-size:.78em;margin-right:8px;vertical-align:.12em}
+  .store-meta{font-size:.88rem;color:var(--muted);font-weight:700;font-variant-numeric:tabular-nums}
+  .sales-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  .sales-tile{background:var(--surface2);border:2px solid var(--frame-in);padding:10px 12px;min-width:0}
+  .sales-tile.is-reference{border-style:dashed}
+  .sales-store{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:1.05rem;font-weight:800;line-height:1.3}
+  .store-chip{display:inline-block;font-size:.78rem;font-weight:800;letter-spacing:.03em;padding:1px 8px;color:#10101f;
+    clip-path:polygon(4px 0,calc(100% - 4px) 0,100% 4px,100% calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,0 calc(100% - 4px),0 4px)}
+  .ref-badge{font-size:.78rem;font-weight:800;color:var(--warn);border:2px solid var(--warn);padding:0 7px;white-space:nowrap}
+  .sales-prev-label{font-size:.85rem;color:var(--muted);font-weight:800;margin-top:8px}
+  .sales-prev{font-size:1.65rem;font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums;
+    font-family:"Courier New",ui-monospace,Menlo,Consolas,monospace;white-space:nowrap}
+  .sales-prev.is-closed{font-size:1.25rem;color:var(--muted);font-family:inherit}
+  .sales-cum{font-size:.95rem;font-weight:700;color:var(--muted);margin-top:6px;font-variant-numeric:tabular-nums;line-height:1.45}
+  .sales-cum b{color:var(--ink);font-size:1.05rem}
+  .sales-bar{height:12px;background:var(--bar-bg);border:2px solid var(--frame);margin-top:7px;overflow:hidden}
+  .sales-bar>i{display:block;height:100%;
+    background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.45) 0 2px,transparent 2px 12px),linear-gradient(180deg,rgba(255,255,255,.38) 0 45%,rgba(255,255,255,0) 55%)}
+  .sales-rate{display:flex;justify-content:space-between;gap:8px;font-size:.9rem;font-weight:800;margin-top:5px;font-variant-numeric:tabular-nums}
+  .sales-note{font-size:.82rem;color:var(--warn);font-weight:700;margin-top:5px;line-height:1.4}
+  .sales-total{display:flex;flex-wrap:wrap;gap:6px 28px;align-items:baseline;border-top:2px solid var(--line);margin-top:10px;padding-top:9px;font-variant-numeric:tabular-nums}
+  .sales-total-main{font-size:1.15rem;font-weight:800}
+  .sales-total-main .amt{font-size:1.45rem;font-family:"Courier New",ui-monospace,Menlo,Consolas,monospace}
+  .sales-total-sub{font-size:.92rem;color:var(--muted);font-weight:700}
+  .store-bottom{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:8px}
+  .hours-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;padding:8px 0;border-top:1px solid var(--line);align-items:center}
+  .hours-row:first-of-type{border-top:none;padding-top:0}
+  .hours-store{display:flex;flex-wrap:wrap;gap:4px 9px;align-items:center;font-weight:800;font-size:1.05rem;line-height:1.3}
+  .hours-today{font-size:1.18rem;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.3}
+  .hours-normal{grid-column:1/-1;font-size:.88rem;color:var(--muted);font-weight:700;line-height:1.45}
+  .open-badge{font-size:.85rem;font-weight:800;padding:2px 10px;white-space:nowrap;
+    clip-path:polygon(4px 0,calc(100% - 4px) 0,100% 4px,100% calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,0 calc(100% - 4px),0 4px)}
+  .open-badge.is-open{background:var(--good);color:#04150a}
+  .open-badge.is-before{background:var(--accent);color:var(--accent-ink)}
+  .open-badge.is-closed{background:#4a4a6a;color:#ffffff}
+  .open-badge.is-unknown{background:transparent;color:var(--warn);box-shadow:inset 0 0 0 2px var(--warn)}
+  .special-note{font-size:.85rem;color:var(--warn);font-weight:800}
+  .event-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
+  .event-item{display:flex;gap:9px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--line);min-width:0}
+  .event-item:nth-child(-n+2){border-top:none;padding-top:0}
+  .event-date{flex:none;font-weight:800;font-variant-numeric:tabular-nums;color:var(--accent);line-height:1.35;white-space:nowrap;
+    font-family:"Courier New",ui-monospace,Menlo,Consolas,monospace}
+  .event-body{min-width:0;line-height:1.4}
+  .event-name{font-weight:800}
+  .event-store{font-size:.85rem;color:var(--muted);font-weight:700}
+  .event-empty{color:var(--muted);font-weight:700;font-size:1.05rem;padding:4px 0}
+  @media (min-width:980px) and (orientation:landscape){
+    #panel-stores.active{display:block}
+    .store-card{padding:.65rem .95rem}
+    .store-card-head{margin-bottom:.5rem}
+    .sales-tile{padding:.55rem .75rem}
+    .sales-prev{font-size:1.7rem}
+    .sales-total{margin-top:.55rem;padding-top:.5rem}
+    .hours-row{padding:.42rem 0}
+    .event-item{padding:.38rem 0}
+  }
+  @media (max-width:979px), (orientation:portrait){
+    .store-bottom{grid-template-columns:1fr}
+    .sales-tiles{grid-template-columns:1fr 1fr}
+  }
+  @media (max-width:640px){
+    .store-card{padding:11px 12px}
+    .event-list{grid-template-columns:1fr}
+    .event-item:nth-child(2){border-top:1px solid var(--line);padding-top:7px}
+    .sales-prev{font-size:1.35rem}
+    .hours-row{grid-template-columns:minmax(0,1fr) auto}
+    .hours-today{font-size:1.05rem}
+  }
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -790,6 +870,7 @@
   <nav class="tab-nav" aria-label="情報の切り替え">
     <button type="button" class="tab-btn active" data-tab="panel-now" aria-selected="true">いま</button>
     <button type="button" class="tab-btn" data-tab="panel-schedule" aria-selected="false">予定</button>
+    <button type="button" class="tab-btn" data-tab="panel-stores" aria-selected="false">店舗</button>
   </nav>
 
   <div class="tab-panel active" id="panel-now">
@@ -828,6 +909,39 @@
     </div>
   </section>
 
+  </div>
+
+  <!-- ===== 店舗タブ =====
+       売上・営業時間・イベントは末尾の STORE_* データから描画する。
+       毎朝の更新はデータ差し替えのみ。個人タブ（いま／予定）には
+       店関係を戻さない -->
+  <div class="tab-panel" id="panel-stores">
+    <div class="store-grid">
+      <section class="store-card" aria-label="各店舗売上一覧">
+        <div class="store-card-head">
+          <h2 class="store-card-title" style="margin:0">各店舗売上一覧</h2>
+          <span class="store-meta" id="salesMeta"></span>
+        </div>
+        <div class="sales-tiles" id="salesTiles"></div>
+        <div class="sales-total" id="salesTotal"></div>
+      </section>
+      <div class="store-bottom">
+        <section class="store-card" aria-label="営業時間">
+          <div class="store-card-head">
+            <h2 class="store-card-title" style="margin:0">営業時間</h2>
+            <span class="store-meta" id="hoursMeta"></span>
+          </div>
+          <div id="hoursList"></div>
+        </section>
+        <section class="store-card" aria-label="イベント">
+          <div class="store-card-head">
+            <h2 class="store-card-title" style="margin:0">イベント</h2>
+            <span class="store-meta">ポータル掲載分</span>
+          </div>
+          <div id="eventList"></div>
+        </section>
+      </div>
+    </div>
   </div>
 
   <footer>予定：2026-12-28朝取得（Google両アカウント＋iPhone同期カレンダー）／ 健康：2026年12月27日確定値 ／ 星占い：2026年12月28日分 ／ 運行情報：2026-12-28朝確認</footer>
@@ -2533,6 +2647,336 @@
       if (!hg.children.length) hg.appendChild(el('span', 'sum-empty', '記録なし'));
       sumHealth.appendChild(hg);
     }
+  })();
+</script>
+<script>
+  // ===== 店舗タブ：売上一覧・営業時間・イベント =====
+  // 個人タブ（いま／予定）とは分離。毎朝の更新は下の STORE_* データ
+  // 差し替えのみで、HTML側に数字・日付を手書きしない。
+  // 売上は「前日売上」表記（基準営業日 baseDate）。SoLaCeは2026年12月は
+  // 参考値（formal:false）で正式合計に含めず、2027年1月（formalFrom）
+  // から4店舗正式合計に切り替わる。
+  /* ▼▼ 毎朝の自動更新はここだけ差し替える（STORE_SALES）▼▼ */
+  var STORE_SALES = {
+    month: '2026-12',
+    baseDate: '2026-12-27',          // 基準営業日（前日売上はこの日）
+    fetched: '2026-12-28朝取得',     // 取得時点
+    formalFrom: '2027-01',           // この月からSoLaCe含む4店舗が正式合計
+    nextMonthTargets: '2027年1月目標 GS ¥1,800,000／PS ¥900,000／VS ¥800,000／SoLaCe ¥800,000',
+    stores: [
+      {id:'gs', chip:'GS', name:'ゲームサルーン', color:'#ffd94d', formal:true,
+       prev:{date:'2026-12-27', amount:76600},
+       cum:1685050, target:2200000},
+      {id:'ps', chip:'PS', name:'ポケットサルーン', color:'#ff9d5c', formal:true,
+       prev:{date:'2026-12-27', amount:null, closedNote:'日曜定休'},
+       cum:1098300, target:1000000},
+      {id:'vs', chip:'VS', name:'VSサルーン', color:'#c792ff', formal:true,
+       prev:{date:'2026-12-27', amount:20000},
+       cum:622000, target:900000},
+      {id:'solace', chip:'SoLaCe', name:'SoLaCe', color:'#4dc3ff', formal:false,
+       prev:{date:'2026-12-20', amount:90200},
+       cum:708100, cumNote:'12/20まで', target:1100000,
+       note:'12/21以降は未反映・未取得（0ではない）。12月は正式合計に含めない参考値'}
+    ]
+  };
+  /* ▲▲ 売上データここまで ▲▲ */
+
+  // 営業時間：通常は曜日・祝日から判定し、年末年始などの特別営業は
+  // 日付データ（STORE_SPECIAL）で上書きする。日付が過ぎれば自動で
+  // 通常表示に戻る。時刻は分（翌5:00 = 29:00 = 1740）。
+  var STORE_HOURS = [
+    {id:'gs', chip:'GS', name:'ゲームサルーン', color:'#ffd94d',
+     normal:'通常：月〜土 18:30–翌5:00／日 14:00–23:00（定休なし）'},
+    {id:'vs', chip:'VS', name:'VSサルーン', color:'#c792ff',
+     normal:'通常：21:00–翌5:00（水曜定休）'},
+    {id:'ps', chip:'PS', name:'ポケットサルーン', color:'#ff9d5c',
+     normal:'通常：21:00–翌5:00（日曜・月曜定休）'},
+    {id:'solace', chip:'SoLaCe', name:'SoLaCe', color:'#4dc3ff',
+     normal:'通常：月・金 17:00–翌5:00／土日祝 12:00–翌5:00／火・木定休（祝日は12:00–翌5:00）／水曜は未確認'}
+  ];
+  var STORE_HOLIDAYS = {
+    '2027-01-01':1,'2027-01-11':1,'2027-02-11':1,'2027-02-23':1,'2027-03-20':1,
+    '2027-04-29':1,'2027-05-03':1,'2027-05-04':1,'2027-05-05':1,'2027-07-19':1,
+    '2027-08-11':1,'2027-09-20':1,'2027-09-23':1,'2027-10-11':1,'2027-11-03':1,'2027-11-23':1
+  };
+  // 特別営業（ポータル掲載確認済み）。{open,close,label} / {closed:true,label}
+  var STORE_SPECIAL = {};
+  (function(){
+    function set(date, id, v){
+      if (!STORE_SPECIAL[date]) STORE_SPECIAL[date] = {};
+      STORE_SPECIAL[date][id] = v;
+    }
+    function open(o, c, label){ return {open:o, close:c, label:label}; }
+    var d;
+    // SoLaCe 年末特別営業 12/26–31（12/29火・12/31木も営業、休日料金）
+    for (d = 26; d <= 31; d++) {
+      set('2026-12-' + d, 'solace', open(720, 1740, '年末特別営業・休日料金'));
+    }
+    // VS 12/30（水）は定休日だが特別営業
+    set('2026-12-30', 'vs', open(1260, 1740, '特別営業（さら出勤）'));
+    // PS 12/29–31 は通常営業
+    for (d = 29; d <= 31; d++) {
+      set('2026-12-' + d, 'ps', open(1260, 1740, '通常営業'));
+    }
+    // 全店舗 1/1休業、1/2営業再開
+    ['gs','vs','ps','solace'].forEach(function(id){
+      set('2027-01-01', id, {closed:true, label:'元日休業'});
+    });
+    set('2027-01-02', 'gs', open(1110, 1740, '営業再開'));
+    set('2027-01-02', 'vs', open(1260, 1740, '営業再開'));
+    set('2027-01-02', 'ps', open(1260, 1740, '営業再開'));
+    // SoLaCe 年始 1/2–5 は12:00–翌5:00、1/6は17:00–翌5:00、1/11祝日特別営業
+    for (d = 2; d <= 5; d++) {
+      set('2027-01-0' + d, 'solace', open(720, 1740, d === 2 ? '営業再開・年始特別営業' : '年始特別営業'));
+    }
+    set('2027-01-06', 'solace', open(1020, 1740, '年始特別営業'));
+    set('2027-01-11', 'solace', open(720, 1740, '祝日特別営業'));
+    // SoLaCe 1月の休み（1/1は上記）
+    [7,12,14,19,21,26,28].forEach(function(day){
+      set('2027-01-' + (day < 10 ? '0' + day : day), 'solace', {closed:true, label:'定休日'});
+    });
+  })();
+
+  // イベント（ポータル掲載確認済みのみ）。過ぎたイベントは自動で消える。
+  var STORE_EVENTS = [
+    {date:'2026-12-28', store:'GS・VS', name:'チャージ無料day'},
+    {date:'2026-12-29', store:'GS', name:'タコスイベント'},
+    {date:'2026-12-30', store:'VS', name:'特別営業（さら出勤）'},
+    {date:'2026-12-31', store:'GS', name:'年越しカウントダウン'},
+    {date:'2026-12-31', store:'VS', name:'カウントダウン＋初詣（さら出勤）'},
+    {date:'2027-01-02', endDate:'2027-01-03', store:'GS', name:'お雑煮販売'},
+    {date:'2027-01-09', store:'SoLaCe', name:'駄菓子食べ放題オールナイトボドゲ会 22:00〜'},
+    {date:'2027-01-23', store:'SoLaCe', name:'駄菓子食べ放題オールナイトボドゲ会 22:00〜'}
+  ];
+
+  (function(){
+    var DOW = ['日','月','火','水','木','金','土'];
+    function pad(n){ return (n < 10 ? '0' : '') + n; }
+    function parseDate(iso){ var p = iso.split('-'); return {y:+p[0], m:+p[1], d:+p[2]}; }
+    function isoOf(y, m, d){ return y + '-' + pad(m) + '-' + pad(d); }
+    function dowOf(iso){ var p = parseDate(iso); return new Date(Date.UTC(p.y, p.m - 1, p.d)).getUTCDay(); }
+    function addDays(iso, n){
+      var p = parseDate(iso);
+      var t = new Date(Date.UTC(p.y, p.m - 1, p.d + n));
+      return isoOf(t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate());
+    }
+    function md(iso){ var p = parseDate(iso); return p.m + '/' + p.d; }
+    function mdDow(iso){ return md(iso) + '（' + DOW[dowOf(iso)] + '）'; }
+    function yen(n){ return '¥' + Number(n).toLocaleString('ja-JP'); }
+    function el(tag, cls, text){
+      var e = document.createElement(tag);
+      if (cls) e.className = cls;
+      if (text != null) e.textContent = text;
+      return e;
+    }
+    function nowJst(){
+      try {
+        var parts = new Intl.DateTimeFormat('en-US', {
+          timeZone:'Asia/Tokyo', year:'numeric', month:'2-digit', day:'2-digit',
+          hour:'2-digit', minute:'2-digit', hourCycle:'h23'
+        }).formatToParts(new Date());
+        var o = {};
+        parts.forEach(function(p){ o[p.type] = p.value; });
+        return {date:o.year + '-' + o.month + '-' + o.day,
+                minutes:((+o.hour) % 24) * 60 + (+o.minute)};
+      } catch (e) {
+        var d = new Date();
+        return {date:isoOf(d.getFullYear(), d.getMonth() + 1, d.getDate()),
+                minutes:d.getHours() * 60 + d.getMinutes()};
+      }
+    }
+    function chip(store){
+      var c = el('span', 'store-chip', store.chip);
+      c.style.background = store.color;
+      return c;
+    }
+
+    /* ===== 売上一覧 ===== */
+    function renderSales(){
+      var S = STORE_SALES;
+      var meta = document.getElementById('salesMeta');
+      if (meta) {
+        meta.textContent = '基準営業日 ' + mdDow(S.baseDate) + '／' + S.fetched;
+      }
+      var tiles = document.getElementById('salesTiles');
+      if (!tiles) return;
+      tiles.textContent = '';
+      var formalCum = 0, formalTarget = 0, refCum = 0, formalCount = 0;
+      S.stores.forEach(function(st){
+        var rate = st.target ? (st.cum / st.target * 100) : 0;
+        if (st.formal) { formalCum += st.cum; formalTarget += st.target; formalCount++; }
+        refCum += st.cum;
+        var tile = el('div', 'sales-tile' + (st.formal ? '' : ' is-reference'));
+        var head = el('div', 'sales-store');
+        head.appendChild(chip(st));
+        head.appendChild(el('span', null, st.name));
+        if (!st.formal) head.appendChild(el('span', 'ref-badge', '参考値'));
+        tile.appendChild(head);
+        // 基準営業日の売上だけ「前日売上」。時点が違うものは日付明示。
+        var prevLabel = (st.prev.date === S.baseDate)
+          ? '前日売上（' + md(st.prev.date) + '）'
+          : md(st.prev.date) + '売上';
+        tile.appendChild(el('div', 'sales-prev-label', prevLabel));
+        if (st.prev.amount == null) {
+          tile.appendChild(el('div', 'sales-prev is-closed', st.prev.closedNote || '休業'));
+        } else {
+          tile.appendChild(el('div', 'sales-prev', yen(st.prev.amount)));
+        }
+        var cum = el('div', 'sales-cum');
+        cum.appendChild(document.createTextNode('今月累計' + (st.cumNote ? '（' + st.cumNote + '）' : '') + ' '));
+        cum.appendChild(el('b', null, yen(st.cum)));
+        cum.appendChild(document.createElement('br'));
+        cum.appendChild(document.createTextNode('目標 ' + yen(st.target)));
+        tile.appendChild(cum);
+        var bar = el('div', 'sales-bar');
+        var fill = document.createElement('i');
+        fill.style.width = Math.min(rate, 100) + '%';
+        fill.style.backgroundColor = st.color;
+        bar.appendChild(fill);
+        tile.appendChild(bar);
+        var rateRow = el('div', 'sales-rate');
+        rateRow.appendChild(el('span', null, '達成率'));
+        rateRow.appendChild(el('span', null, rate.toFixed(1) + '%'));
+        tile.appendChild(rateRow);
+        if (st.note) tile.appendChild(el('div', 'sales-note', st.note));
+        tiles.appendChild(tile);
+      });
+      var total = document.getElementById('salesTotal');
+      if (total) {
+        total.textContent = '';
+        var formalRate = formalTarget ? (formalCum / formalTarget * 100) : 0;
+        var main = el('span', 'sales-total-main');
+        main.appendChild(document.createTextNode('正式' + formalCount + '店舗合計 '));
+        main.appendChild(el('span', 'amt', yen(formalCum)));
+        main.appendChild(document.createTextNode('／目標 ' + yen(formalTarget) + '（' + formalRate.toFixed(1) + '%）'));
+        total.appendChild(main);
+        if (refCum !== formalCum) {
+          total.appendChild(el('span', 'sales-total-sub',
+            'SoLaCe込み参考合計 ' + yen(refCum) + '（SoLaCeは12/20までで時点が揃わない）'));
+        }
+        total.appendChild(el('span', 'sales-total-sub',
+          S.formalFrom.replace('-', '年') + '月からSoLaCeを含む4店舗が正式合計。' + S.nextMonthTargets));
+      }
+    }
+
+    /* ===== 営業時間（今日判定）===== */
+    // その営業日の営業枠。null=定休、{unknown:true}=未確認（推測しない）
+    function sessionOf(id, iso){
+      var sp = STORE_SPECIAL[iso] && STORE_SPECIAL[iso][id];
+      if (sp) return sp.closed ? null : sp;
+      var dow = dowOf(iso);
+      var holiday = !!STORE_HOLIDAYS[iso];
+      if (id === 'gs') {
+        return dow === 0 ? {open:840, close:1380} : {open:1110, close:1740};
+      }
+      if (id === 'vs') {
+        return dow === 3 ? null : {open:1260, close:1740};
+      }
+      if (id === 'ps') {
+        return (dow === 0 || dow === 1) ? null : {open:1260, close:1740};
+      }
+      if (id === 'solace') {
+        if (holiday) return {open:720, close:1740};
+        if (dow === 2 || dow === 4) return null;
+        if (dow === 1 || dow === 5) return {open:1020, close:1740};
+        if (dow === 0 || dow === 6) return {open:720, close:1740};
+        return {unknown:true}; // 水曜は未確認
+      }
+      return null;
+    }
+    function fmtMin(min){
+      var next = min >= 1440;
+      var m = next ? min - 1440 : min;
+      return (next ? '翌' : '') + Math.floor(m / 60) + ':' + pad(m % 60);
+    }
+    function sessionText(s){ return fmtMin(s.open) + '–' + fmtMin(s.close); }
+    function renderHours(){
+      var now = nowJst();
+      var meta = document.getElementById('hoursMeta');
+      if (meta) meta.textContent = '今日 ' + mdDow(now.date) + ' の判定';
+      var list = document.getElementById('hoursList');
+      if (!list) return;
+      list.textContent = '';
+      STORE_HOURS.forEach(function(st){
+        var row = el('div', 'hours-row');
+        var head = el('div', 'hours-store');
+        head.appendChild(chip(st));
+        head.appendChild(el('span', null, st.name));
+        row.appendChild(head);
+
+        // 深夜帯は前営業日の枠が続いている場合がある（翌5:00閉店）
+        var yesterday = addDays(now.date, -1);
+        var ySession = sessionOf(st.id, yesterday);
+        var badge, todayText;
+        if (ySession && !ySession.unknown && ySession.close > 1440 &&
+            now.minutes < ySession.close - 1440) {
+          badge = el('span', 'open-badge is-open', '営業中');
+          todayText = md(yesterday) + '営業分 ' + sessionText(ySession) +
+            (ySession.label ? '（' + ySession.label + '）' : '');
+        } else {
+          var s = sessionOf(st.id, now.date);
+          var sp = STORE_SPECIAL[now.date] && STORE_SPECIAL[now.date][st.id];
+          if (!s) {
+            badge = el('span', 'open-badge is-closed', '定休日');
+            todayText = '今日は' + ((sp && sp.label) || '定休日');
+          } else if (s.unknown) {
+            badge = el('span', 'open-badge is-unknown', '未確認');
+            todayText = '今日の営業時間は未確認';
+          } else if (now.minutes < s.open) {
+            badge = el('span', 'open-badge is-before', '開店前');
+            todayText = '今日 ' + sessionText(s) + '（' + fmtMin(s.open) + '開店）' +
+              (s.label ? '・' + s.label : '');
+          } else if (now.minutes < Math.min(s.close, 1440) || s.close > 1440) {
+            badge = el('span', 'open-badge is-open', '営業中');
+            todayText = '今日 ' + sessionText(s) + (s.label ? '・' + s.label : '');
+          } else {
+            badge = el('span', 'open-badge is-closed', '営業終了');
+            todayText = '今日 ' + sessionText(s) + '（終了）' + (s.label ? '・' + s.label : '');
+          }
+        }
+        row.appendChild(badge);
+        var today = el('div', 'hours-today', todayText);
+        today.style.gridColumn = '1 / -1';
+        row.appendChild(today);
+        row.appendChild(el('div', 'hours-normal', st.normal));
+        list.appendChild(row);
+      });
+    }
+
+    /* ===== イベント ===== */
+    function renderEvents(){
+      var now = nowJst();
+      var wrap = document.getElementById('eventList');
+      if (!wrap) return;
+      wrap.textContent = '';
+      var upcoming = STORE_EVENTS.filter(function(ev){
+        return (ev.endDate || ev.date) >= now.date;
+      });
+      if (!upcoming.length) {
+        wrap.appendChild(el('div', 'event-empty', '直近のイベント情報なし'));
+        return;
+      }
+      var ul = el('ul', 'event-list');
+      upcoming.forEach(function(ev){
+        var li = el('li', 'event-item');
+        var dateText = mdDow(ev.date);
+        if (ev.endDate) dateText += '・' + mdDow(ev.endDate);
+        if (ev.date === now.date) dateText += ' 今日';
+        li.appendChild(el('span', 'event-date', dateText));
+        var body = el('span', 'event-body');
+        body.appendChild(el('span', 'event-store', ev.store + ' '));
+        body.appendChild(el('span', 'event-name', ev.name));
+        li.appendChild(body);
+        ul.appendChild(li);
+      });
+      wrap.appendChild(ul);
+    }
+
+    renderSales();
+    renderHours();
+    renderEvents();
+    // 営業中判定と日付繰り上がりを分単位で追う
+    setInterval(function(){ renderHours(); renderEvents(); }, 60000);
   })();
 </script>
 </body>
