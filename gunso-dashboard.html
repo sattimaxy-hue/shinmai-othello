@@ -607,7 +607,7 @@
   .tab-btn{min-height:52px;padding:10px 14px}
   /* いまタブ：健康詳細を横いっぱいに広げる */
   .health-card{margin-top:0;padding:14px 18px 12px}
-  .health-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px 24px}
+  .health-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px 24px}
   .health-item .hv{font-size:1.9rem}
   /* 予定タブ：3日間を1枚に寄せ、リンク集も詰める */
   #panel-schedule .sched-day{margin-bottom:8px;padding:12px 16px}
@@ -815,7 +815,7 @@
       <div class="wx-astro"><span id="astroSunset"></span><span id="astroMoon"></span></div>
       <div class="info-block" aria-label="運行情報">
         <div class="dev-label">運行情報</div>
-        <div class="info-main">運行情報は取得できませんでした（2026-12-28朝確認）</div>
+        <div class="info-main">運行情報は取得できませんでした（2026-12-29朝確認）</div>
         <div class="info-sub">遅延・運休の有無は未確認です。出かける前に公式ページで確認してください。<a href="https://www.kotsu.city.nagoya.jp/rp/emergency/" target="_blank" rel="noopener">公式運行情報</a></div>
       </div>
       <div class="info-block" aria-label="地震情報">
@@ -857,11 +857,11 @@
     <section class="horo-card" aria-label="今日の星占い 蟹座">
       <div class="horo-head">
         <span class="horo-title"><span class="horo-sign" aria-hidden="true">♋</span>今日の星占い ・ 蟹座</span>
-        <span class="horo-rank">12星座中7位</span>
+        <span class="horo-rank">12星座中5位</span>
       </div>
-      <div class="horo-date">2026年12月28日（月）</div>
-      <p class="horo-comment">得意分野ややる気の入るものから進めると良く、余裕があれば趣味に集中し、気持ちのコントロールを意識する日。</p>
-      <div class="horo-source">出典：マイナビニュース TOKYO FM＋「12星座占いランキング」（占い師・叶愛、2026-12-27公開）</div>
+      <div class="horo-date">2026年12月29日（火）</div>
+      <p class="horo-comment">まだ起きていないことへの心配で目の前の楽しみを見失わないよう、映画や入浴で気分転換を。信頼できる人に打ち明けると解決策が見つかることも。</p>
+      <div class="horo-source">出典：<a href="https://news.tfm.co.jp/news/riJvWKy9NU.html" target="_blank" rel="noopener">TOKYO FM＋「12星座占いランキング」</a>（占い師・橘冬花、2026-12-28 17:00公開）／2026年12月29日分</div>
     </section>
     </section>
   </div>
@@ -878,13 +878,14 @@
   <section class="health-card" aria-label="健康サマリー">
     <span class="health-title">健康サマリー</span>
     <div class="health-day">
-      <div class="health-date">2026年12月27日（日）の確定値</div>
+      <div class="health-date">2026年12月28日（月）の確定値</div>
       <div class="health-grid">
-        <div class="health-item"><span class="hk">睡眠・暦日集計</span><span class="hv">3.45時間</span></div>
-        <div class="health-item"><span class="hk">SpO2最低</span><span class="hv">86%</span></div>
-        <div class="health-item"><span class="hk">歩数</span><span class="hv">6,090歩</span></div>
-        <div class="health-item"><span class="hk">安静時心拍</span><span class="hv">64bpm</span></div>
-        <div class="health-item"><span class="hk">HRV</span><span class="hv">28.6ms</span></div>
+        <div class="health-item"><span class="hk">睡眠（asleep）</span><span class="hv">6.08時間</span></div>
+        <div class="health-item"><span class="hk">深い睡眠</span><span class="hv">46分</span></div>
+        <div class="health-item"><span class="hk">SpO2最低（平均96.1%）</span><span class="hv">94%</span></div>
+        <div class="health-item"><span class="hk">歩数</span><span class="hv">9,140歩</span></div>
+        <div class="health-item"><span class="hk">安静時心拍</span><span class="hv">71bpm</span></div>
+        <div class="health-item"><span class="hk">HRV</span><span class="hv">43.7ms</span></div>
       </div>
       <p class="health-note">睡眠は暦日集計（asleep）のため、日をまたぐ睡眠は前後の日に分かれて計上されます（一晩の睡眠時間ではありません）。</p>
     </div>
@@ -944,7 +945,7 @@
     </div>
   </div>
 
-  <footer>予定：2026-12-28朝取得（Google両アカウント＋iPhone同期カレンダー）／ 健康：2026年12月27日確定値 ／ 星占い：2026年12月28日分 ／ 運行情報：2026-12-28朝確認</footer>
+  <footer>予定：2026-12-29朝取得（Google両アカウント＋iPhone同期カレンダー）／ 健康：2026年12月28日確定値 ／ 星占い：2026年12月29日分 ／ 運行情報：2026-12-29朝確認</footer>
 </div>
 <script>
   // 名古屋市交通局 公式サイト地下鉄時刻表（2026年12月20日取得）。9駅27方面
@@ -2465,15 +2466,15 @@
        範囲外は「未更新」と表示され、「予定なし」とは言わない。
      - HTML側（時計の下の今日の予定／次の予定／予定タブ）に日付や予定を手書きし直さないこと。 */
   var SCHEDULE_META = {
-    fetchedShort: '12/28朝取得',
-    fetchedNote: '2026-12-28朝取得、Google両アカウント＋iPhone同期カレンダー（coverage partial、空の日は予定なし確定ではない）',
-    confirmedFrom: '2026-12-28',
+    fetchedShort: '12/29朝取得',
+    fetchedNote: '2026-12-29朝取得（Google両アカウント＋iPhone同期カレンダー、iPhoneはcoverage partialのため空の日は予定なし確定ではありません）',
+    confirmedFrom: '2026-12-29',
     confirmedThrough: '2027-01-14',
     staleLabel: '予定データ未更新（1/14取得分まで）',
   };
   var SCHEDULE_EVENTS = [
-    {"date": "2026-12-28", "time": "18:00", "title": "トミタ出勤(基盤入替)"},
     {"date": "2026-12-29", "time": null, "title": "鈴木佐和子さんの誕生日"},
+    {"date": "2026-12-29", "time": "18:00", "title": "キュンすな"},
     {"date": "2026-12-30", "time": "12:00", "title": "ソラス"},
     {"date": "2026-12-30", "time": "20:00", "title": "ゆきっち(みく)"},
     {"date": "2026-12-31", "time": "21:00", "title": "ポケサルカウントダウン"},
@@ -2659,20 +2660,20 @@
   /* ▼▼ 毎朝の自動更新はここだけ差し替える（STORE_SALES）▼▼ */
   var STORE_SALES = {
     month: '2026-12',
-    baseDate: '2026-12-27',          // 基準営業日（前日売上はこの日）
-    fetched: '2026-12-28朝取得',     // 取得時点
+    baseDate: '2026-12-28',          // 基準営業日（前日売上はこの日）
+    fetched: '2026-12-29朝取得',     // 取得時点
     formalFrom: '2027-01',           // この月からSoLaCe含む4店舗が正式合計
     nextMonthTargets: '2027年1月目標 GS ¥1,800,000／PS ¥900,000／VS ¥800,000／SoLaCe ¥800,000',
     stores: [
       {id:'gs', chip:'GS', name:'ゲームサルーン', color:'#ffd94d', formal:true,
-       prev:{date:'2026-12-27', amount:76600},
-       cum:1685050, target:2200000},
+       prev:{date:'2026-12-28', amount:101800},
+       cum:1786850, target:2200000},
       {id:'ps', chip:'PS', name:'ポケットサルーン', color:'#ff9d5c', formal:true,
-       prev:{date:'2026-12-27', amount:null, closedNote:'日曜定休'},
+       prev:{date:'2026-12-28', amount:null, closedNote:'月曜定休'},
        cum:1098300, target:1000000},
       {id:'vs', chip:'VS', name:'VSサルーン', color:'#c792ff', formal:true,
-       prev:{date:'2026-12-27', amount:20000},
-       cum:622000, target:900000},
+       prev:{date:'2026-12-28', amount:93800},
+       cum:715800, target:900000},
       {id:'solace', chip:'SoLaCe', name:'SoLaCe', color:'#4dc3ff', formal:false,
        prev:{date:'2026-12-20', amount:90200},
        cum:708100, cumNote:'12/20まで', target:1100000,
