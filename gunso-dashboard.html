@@ -2673,9 +2673,9 @@
        prev:{date:'2026-12-29', amount:214800},
        cum:930600, target:900000},
       {id:'solace', chip:'SoLaCe', name:'SoLaCe', color:'#4dc3ff', formal:false,
-       prev:{date:'2026-12-29', amount:null, closedNote:'未反映（12/21以降）'},
-       cum:708100, cumNote:'12/20まで', target:1100000,
-       note:'12/21以降は未反映・未取得（0ではない）。12月は正式合計に含めない参考値'}
+       prev:{date:'2026-12-29', amount:72900},
+       cum:1084300, cumNote:'12/29まで・267会計・355名', target:1100000,
+       note:'12月は正式合計に含めない参考値（12/29まで）'}
     ]
   };
   /* ▲▲ 売上データここまで ▲▲ */
@@ -2851,7 +2851,7 @@
         total.appendChild(main);
         if (refCum !== formalCum) {
           total.appendChild(el('span', 'sales-total-sub',
-            'SoLaCe込み参考合計 ' + yen(refCum) + '（SoLaCeは12/20までで時点が揃わない）'));
+            'SoLaCe込み参考合計 ' + yen(refCum) + '（SoLaCeは12/29まで）'));
         }
         total.appendChild(el('span', 'sales-total-sub',
           S.formalFrom.replace('-', '年') + '月からSoLaCeを含む4店舗が正式合計。' + S.nextMonthTargets));
