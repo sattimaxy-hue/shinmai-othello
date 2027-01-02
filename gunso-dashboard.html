@@ -2850,9 +2850,10 @@
         total.appendChild(el('span', 'sales-total-sub', formalPrevCount ? '前日売上合計 ' + yen(formalPrev) : '前日売上：全店定休'));
         if (refCum !== formalCum) {
           total.appendChild(el('span', 'sales-total-sub',
-            'SoLaCe込み参考合計 ' + yen(refCum) + '（SoLaCeは12/29まで）'));
+            'SoLaCe込み参考合計 ' + yen(refCum) + '（SoLaCe 12月確定 ¥1,350,500）'));
         }
         total.appendChild(el('span', 'sales-total-sub',
+          'SoLaCe 12月確定 ¥1,350,500（314会計・431名／目標¥1,100,000比122.8%／ノーゲスト0日）。' +
           S.formalFrom.replace('-0', '年').replace('-', '年') + '月からSoLaCeを含む4店舗が正式合計。' + (S.nextMonthTargets || '')));
       }
     }
